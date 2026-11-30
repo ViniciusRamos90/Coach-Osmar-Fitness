@@ -7,10 +7,17 @@
 - [x] Animações no catálogo, detalhe e treino, com fallback anatômico
 - [x] Biblioteca licenciada de 1.111 exercícios com GIF
 - [x] Sair do Lovable: app funciona sem login, dados salvos no aparelho
+- [x] GIFs dos exercícios dentro do projeto (public/media)
+- [x] Tema claro com as cores da logo (vinho #7d1919, azul-marinho #131258)
+- [x] Tela de treino no estilo ficha (Next Fit): série a série, descanso em painel
+- [x] Hoje vira Meu plano (treino de hoje, treinos do plano, prévia com Iniciar)
+- [x] Corpo com abas Peso / Medidas / Avançado (meta e IMC)
+- [x] Removidas as telas soltas /treinos e /explorar
 
 ## Agora — frontend e design (100% mobile)
-- [ ] Revisão de design das telas do aluno no celular (inclui cartões do onboarding passando da borda)
-- [ ] App do aluno lê o treino atribuído e registra as séries feitas
+- [ ] Exercícios: grade com GIF grande e mapa do corpo
+- [ ] Atividades: visual novo (filtros compactos, estatísticas 7/14/28/90 dias)
+- [ ] App do aluno lê o treino atribuído pelo personal (dias da semana definidos pelo personal na criação)
 - [ ] App instalável (PWA) com os GIFs do treino guardados no aparelho
 - [ ] Painel do personal `/admin` (desktop primeiro, também no celular): alunos, exercícios, montar e atribuir treino
 
