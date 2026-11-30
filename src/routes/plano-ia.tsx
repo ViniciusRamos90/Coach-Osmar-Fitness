@@ -74,7 +74,7 @@ function PlanoIA() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 page-enter">
       <Button variant="ghost" size="sm" asChild className="-ml-2 text-muted-foreground">
-        <Link to="/treinos"><ArrowLeft className="size-4" /> Voltar aos treinos</Link>
+        <Link to="/hoje"><ArrowLeft className="size-4" /> Voltar</Link>
       </Button>
       <PageHeader title="Plano de treino com IA" description="Informe os objetivos e as limitações do aluno para gerar um plano personalizado." />
 

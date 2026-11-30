@@ -13,14 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AtividadesRouteImport } from './routes/atividades'
 import { Route as CorpoRouteImport } from './routes/corpo'
 import { Route as ExerciciosRouteImport } from './routes/exercicios'
-import { Route as ExplorarRouteImport } from './routes/explorar'
 import { Route as HojeRouteImport } from './routes/hoje'
 import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as PlanoIaRouteImport } from './routes/plano-ia'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RotinasRouteImport } from './routes/rotinas'
 import { Route as TreinoRouteImport } from './routes/treino'
-import { Route as TreinosRouteImport } from './routes/treinos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,11 +38,6 @@ const CorpoRoute = CorpoRouteImport.update({
 const ExerciciosRoute = ExerciciosRouteImport.update({
   id: '/exercicios',
   path: '/exercicios',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExplorarRoute = ExplorarRouteImport.update({
-  id: '/explorar',
-  path: '/explorar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HojeRoute = HojeRouteImport.update({
@@ -77,39 +70,30 @@ const TreinoRoute = TreinoRouteImport.update({
   path: '/treino',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TreinosRoute = TreinosRouteImport.update({
-  id: '/treinos',
-  path: '/treinos',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/atividades': typeof AtividadesRoute
   '/corpo': typeof CorpoRoute
   '/exercicios': typeof ExerciciosRoute
-  '/explorar': typeof ExplorarRoute
   '/hoje': typeof HojeRoute
   '/perfil': typeof PerfilRoute
   '/plano-ia': typeof PlanoIaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/rotinas': typeof RotinasRoute
   '/treino': typeof TreinoRoute
-  '/treinos': typeof TreinosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/atividades': typeof AtividadesRoute
   '/corpo': typeof CorpoRoute
   '/exercicios': typeof ExerciciosRoute
-  '/explorar': typeof ExplorarRoute
   '/hoje': typeof HojeRoute
   '/perfil': typeof PerfilRoute
   '/plano-ia': typeof PlanoIaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/rotinas': typeof RotinasRoute
   '/treino': typeof TreinoRoute
-  '/treinos': typeof TreinosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -117,14 +101,12 @@ export interface FileRoutesById {
   '/atividades': typeof AtividadesRoute
   '/corpo': typeof CorpoRoute
   '/exercicios': typeof ExerciciosRoute
-  '/explorar': typeof ExplorarRoute
   '/hoje': typeof HojeRoute
   '/perfil': typeof PerfilRoute
   '/plano-ia': typeof PlanoIaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/rotinas': typeof RotinasRoute
   '/treino': typeof TreinoRoute
-  '/treinos': typeof TreinosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -133,42 +115,36 @@ export interface FileRouteTypes {
     | '/atividades'
     | '/corpo'
     | '/exercicios'
-    | '/explorar'
     | '/hoje'
     | '/perfil'
     | '/plano-ia'
     | '/reset-password'
     | '/rotinas'
     | '/treino'
-    | '/treinos'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/atividades'
     | '/corpo'
     | '/exercicios'
-    | '/explorar'
     | '/hoje'
     | '/perfil'
     | '/plano-ia'
     | '/reset-password'
     | '/rotinas'
     | '/treino'
-    | '/treinos'
   id:
     | '__root__'
     | '/'
     | '/atividades'
     | '/corpo'
     | '/exercicios'
-    | '/explorar'
     | '/hoje'
     | '/perfil'
     | '/plano-ia'
     | '/reset-password'
     | '/rotinas'
     | '/treino'
-    | '/treinos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -176,14 +152,12 @@ export interface RootRouteChildren {
   AtividadesRoute: typeof AtividadesRoute
   CorpoRoute: typeof CorpoRoute
   ExerciciosRoute: typeof ExerciciosRoute
-  ExplorarRoute: typeof ExplorarRoute
   HojeRoute: typeof HojeRoute
   PerfilRoute: typeof PerfilRoute
   PlanoIaRoute: typeof PlanoIaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RotinasRoute: typeof RotinasRoute
   TreinoRoute: typeof TreinoRoute
-  TreinosRoute: typeof TreinosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -214,13 +188,6 @@ declare module '@tanstack/react-router' {
       path: '/exercicios'
       fullPath: '/exercicios'
       preLoaderRoute: typeof ExerciciosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/explorar': {
-      id: '/explorar'
-      path: '/explorar'
-      fullPath: '/explorar'
-      preLoaderRoute: typeof ExplorarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hoje': {
@@ -265,13 +232,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TreinoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/treinos': {
-      id: '/treinos'
-      path: '/treinos'
-      fullPath: '/treinos'
-      preLoaderRoute: typeof TreinosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -280,14 +240,12 @@ const rootRouteChildren: RootRouteChildren = {
   AtividadesRoute: AtividadesRoute,
   CorpoRoute: CorpoRoute,
   ExerciciosRoute: ExerciciosRoute,
-  ExplorarRoute: ExplorarRoute,
   HojeRoute: HojeRoute,
   PerfilRoute: PerfilRoute,
   PlanoIaRoute: PlanoIaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RotinasRoute: RotinasRoute,
   TreinoRoute: TreinoRoute,
-  TreinosRoute: TreinosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

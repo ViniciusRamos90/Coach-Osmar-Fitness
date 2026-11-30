@@ -32,7 +32,7 @@ function ResetPassword() {
     setBusy(false);
     if (error) { toast.error("Link inválido ou expirado. Solicite outro."); return; }
     toast.success("Senha atualizada.");
-    navigate({ to: "/treinos", replace: true });
+    navigate({ to: "/hoje", replace: true });
   }
 
   return (
