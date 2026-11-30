@@ -145,7 +145,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      <AppHeader onSearch={() => setSearchOpen(true)} />
+      {pathname !== "/treino" && <AppHeader onSearch={() => setSearchOpen(true)} />}
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-6">{children}</main>
       {pathname !== "/treino" && <BottomNavigation />}
       <FormHost />

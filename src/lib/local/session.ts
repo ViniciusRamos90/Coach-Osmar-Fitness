@@ -23,6 +23,36 @@ export function skipExercise(s: WorkoutSession, exerciseId: string, unit: LoadUn
   return next;
 }
 
+type PlanItem = NonNullable<WorkoutSession["plan"]>[number];
+
+/** Número da próxima série ainda não registrada do exercício, ou null se todas já foram. */
+export function nextPendingSet(s: WorkoutSession, p: PlanItem): number | null {
+  for (let n = 1; n <= p.targetSets; n++) if (!s.setLogs.some((l) => l.exerciseId === p.exerciseId && l.setNumber === n)) return n;
+  return null;
+}
+
+/** Exercício concluído = todas as séries planejadas registradas (feitas ou puladas). */
+export const exerciseDone = (s: WorkoutSession, p: PlanItem) => nextPendingSet(s, p) === null;
+
+/** Primeiro exercício do plano ainda não concluído (o que fica aberto na tela). */
+export const currentExercise = (s: WorkoutSession) => s.plan?.find((p) => !exerciseDone(s, p))?.exerciseId ?? null;
+
+/** Marca todas as séries pendentes do exercício como feitas, com a carga de cada linha e reps = alvo máximo. */
+export function finishAllSets(s: WorkoutSession, p: PlanItem, loads: Record<number, number>, unit: LoadUnit): WorkoutSession {
+  let next = s;
+  for (let n = 1; n <= p.targetSets; n++) {
+    if (!next.setLogs.some((l) => l.exerciseId === p.exerciseId && l.setNumber === n)) next = logSet(next, p.exerciseId, n, p.repMax, loads[n] ?? 0, unit);
+  }
+  return next;
+}
+
+/** Cargas registradas por série, no formato "40/40/0" (0 quando ainda não registrada). */
+export const loadsSummary = (s: WorkoutSession, p: PlanItem) =>
+  Array.from({ length: p.targetSets }, (_, i) => s.setLogs.find((l) => l.exerciseId === p.exerciseId && l.setNumber === i + 1)?.load ?? 0).join("/");
+
+/** Faixa de repetições: "8-12", ou "10" quando mínimo = máximo. */
+export const repRange = (p: Pick<PlanItem, "repMin" | "repMax">) => (p.repMin === p.repMax ? String(p.repMax) : `${p.repMin}-${p.repMax}`);
+
 /** Volume = soma de carga × repetições das séries concluídas. */
 export const volume = (logs: SetLog[]) => logs.reduce((t, l) => (l.status === "done" ? t + l.load * l.reps : t), 0);
 

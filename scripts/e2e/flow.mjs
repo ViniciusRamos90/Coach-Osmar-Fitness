@@ -33,10 +33,18 @@ await step("Hoje mostra o treino e inicia", async () => {
   await p.getByRole("button", { name: /Iniciar|Começar/ }).first().click();
   await p.waitForURL(/\/treino/);
 });
-await step("registrar série 1 do exercício 1", async () => {
+await step("registrar série 1 com carga (bolinha de estado)", async () => {
   await p.getByLabel(/Carga série 1/).first().fill("40");
   await p.getByLabel("Concluir série 1").first().click();
   await p.getByRole("timer").waitFor({ timeout: 5000 });
+});
+await p.screenshot({ path: `${out}/flow-descanso.png` });
+await step("pular descanso", async () => { await p.getByRole("button", { name: "Pular descanso" }).click(); await p.getByRole("timer").waitFor({ state: "detached" }); });
+await step("finalizar série 2 pelo botão", async () => { await p.getByRole("button", { name: "Finalizar série 2" }).click(); await p.getByRole("button", { name: "Pular descanso" }).click(); });
+await step("finalizar todas as séries -> próximo exercício abre", async () => {
+  await p.getByRole("button", { name: "Finalizar todas as séries" }).click();
+  await p.getByRole("button", { name: "Finalizar série 1" }).waitFor();
+  await p.getByLabel(/concluído$/).first().waitFor();
 });
 await p.screenshot({ path: `${out}/flow-treino.png`, fullPage: true });
 await step("concluir treino", async () => {

@@ -38,3 +38,25 @@ describe("sessão ativa", () => {
     expect(w.days[1]!.trained).toBe(false);
   });
 });
+
+describe("execução estilo ficha (série a série)", () => {
+  it("avança a próxima série, conclui exercício e passa para o seguinte", async () => {
+    const { nextPendingSet, exerciseDone, currentExercise, finishAllSets, loadsSummary, repRange } = await import("./session");
+    const r = routine();
+    r.sessions[0]!.exercises.push(makeRoutineExercise("crucifixo", 1));
+    let s = startSession(r, 0);
+    const [supino, cruc] = s.plan!;
+    expect(currentExercise(s)).toBe("supino");
+    expect(nextPendingSet(s, supino!)).toBe(1);
+    s = logSet(s, "supino", 1, supino!.repMax, 40, "kg");
+    expect(nextPendingSet(s, supino!)).toBe(2);
+    expect(loadsSummary(s, supino!)).toBe(`40${"/0".repeat(supino!.targetSets - 1)}`);
+    s = finishAllSets(s, supino!, { 2: 45 }, "kg");
+    expect(exerciseDone(s, supino!)).toBe(true);
+    expect(s.setLogs.find((l) => l.setNumber === 2)?.load).toBe(45);
+    expect(s.setLogs.find((l) => l.setNumber === 1)?.load).toBe(40); // não sobrescreve série já feita
+    expect(currentExercise(s)).toBe(cruc!.exerciseId);
+    expect(repRange({ repMin: 8, repMax: 12 })).toBe("8-12");
+    expect(repRange({ repMin: 10, repMax: 10 })).toBe("10");
+  });
+});

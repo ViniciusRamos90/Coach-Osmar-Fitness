@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ListPlus, SkipForward, Timer, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, CircleCheck, Dumbbell, Layers, MoreVertical, PersonStanding, Play, Repeat, Timer } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Button, ConfirmDialog, EmptyState, LoadingState, Panel } from "@/components/common";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Button, ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
 import { ExerciseBrowser } from "@/components/exercise-catalog";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { sessionRepo, useActiveSession, useExercises, usePrefs } from "@/lib/local/db";
-import { formatClock, logSet, skipExercise, volume } from "@/lib/local/session";
-import type { WorkoutSession } from "@/lib/local/models";
+import { currentExercise, exerciseDone, finishAllSets, formatClock, loadsSummary, logSet, nextPendingSet, repRange, skipExercise } from "@/lib/local/session";
+import { MUSCLE_LABEL, type Exercise, type WorkoutSession } from "@/lib/local/models";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/treino")({
   head: () => ({
     meta: [
       { title: "Treino em andamento — Coach Osmar" },
-      { name: "description", content: "Registre carga e repetições série a série com cronômetro de descanso." },
+      { name: "description", content: "Registre a carga série a série com cronômetro de descanso." },
       { property: "og:title", content: "Treino em andamento — Coach Osmar" },
       { property: "og:description", content: "Registro série a série com cronômetro de descanso." },
       { property: "og:type", content: "website" },
@@ -24,13 +25,18 @@ export const Route = createFileRoute("/treino")({
   component: LiveWorkout,
 });
 
+type PlanItem = NonNullable<WorkoutSession["plan"]>[number];
+type Rest = { end: number; total: number };
+
 function LiveWorkout() {
   const session = useActiveSession();
   const exercises = useExercises();
   const prefs = usePrefs();
   const navigate = useNavigate();
-  const [restEnd, setRestEnd] = useState<number | null>(null);
+  const [rest, setRest] = useState<Rest | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Exercise | null>(null);
   const [picking, setPicking] = useState(false);
   const [confirm, setConfirm] = useState<"finish" | "cancel" | null>(null);
 
@@ -38,77 +44,75 @@ function LiveWorkout() {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const restLeft = restEnd ? Math.ceil((restEnd - now) / 1000) : 0;
+  const restLeft = rest ? Math.max(0, Math.ceil((rest.end - now) / 1000)) : 0;
   useEffect(() => {
-    if (restEnd && restLeft <= 0) { setRestEnd(null); navigator.vibrate?.(200); }
-  }, [restEnd, restLeft]);
+    if (rest && restLeft <= 0) { setRest(null); navigator.vibrate?.([200, 100, 200]); }
+  }, [rest, restLeft]);
 
   if (session === undefined || !exercises || !prefs) return <LoadingState />;
-  if (!session) return <EmptyState icon={Timer} title="Nenhum treino em andamento" description="Comece um treino pela tela Hoje ou por uma rotina." action={<Button asChild><Link to="/hoje">Ir para Hoje</Link></Button>} />;
+  if (!session) return <EmptyState icon={Timer} title="Nenhum treino em andamento" description="Comece um treino pela tela Hoje." action={<Button asChild><Link to="/hoje">Ir para Hoje</Link></Button>} />;
 
   const unit = prefs.loadUnit;
   const byId = new Map(exercises.map((e) => [e.id, e]));
   const plan = session.plan ?? [];
   const save = (s: WorkoutSession) => void sessionRepo.save(s);
   const elapsed = Math.floor((now - new Date(session.startedAt).getTime()) / 1000);
+  const active = openId && plan.some((p) => p.exerciseId === openId && !exerciseDone(session, p)) ? openId : currentExercise(session);
+  const allDone = plan.length > 0 && plan.every((p) => exerciseDone(session, p));
+  const startRest = (sec: number) => { if (!sec) return; const t = Date.now(); setNow(t); setRest({ end: t + sec * 1000, total: sec }); };
   const end = async (status: "completed" | "cancelled") => {
     if (await sessionRepo.save({ ...session, status, endedAt: new Date().toISOString() }, status === "completed" ? "Treino concluído" : "Treino cancelado")) void navigate({ to: "/hoje" });
   };
 
   return (
-    <div className="space-y-4 pb-24 page-enter">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-primary">Em andamento · {formatClock(elapsed)}</p>
-          <h1 className="text-xl font-semibold">{session.name}</h1>
-          <p className="text-sm text-muted-foreground">Volume: {Math.round(volume(session.setLogs)).toLocaleString("pt-BR")} {unit}</p>
+    <div className="-mx-4 -mt-6 pb-28 page-enter">
+      <div className="flex items-center gap-2 bg-brand px-2 pb-4 pt-2 text-brand-foreground">
+        <Button variant="ghost" size="icon" className="size-11 text-brand-foreground hover:bg-white/10 hover:text-brand-foreground" asChild>
+          <Link to="/hoje" aria-label="Voltar para Hoje"><ArrowLeft className="size-5" /></Link>
+        </Button>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-semibold">{session.name}</h1>
+          <p className="text-xs text-brand-foreground/75">Em andamento · <span className="tabular-nums">{formatClock(elapsed)}</span></p>
         </div>
-        <Button variant="ghost" size="sm" className="min-h-11 text-destructive" onClick={() => setConfirm("cancel")}><X className="size-4" /> Cancelar</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-11 text-brand-foreground hover:bg-white/10 hover:text-brand-foreground" aria-label="Opções do treino"><MoreVertical className="size-5" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setPicking(true)}>Adicionar exercício</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive" onSelect={() => setConfirm("cancel")}>Cancelar treino</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      {plan.length === 0 && <p className="rounded-lg bg-surface p-4 text-sm text-muted-foreground">Adicione exercícios para começar a registrar.</p>}
+      <div className="-mt-2 space-y-3 rounded-t-2xl bg-background px-3 pt-4">
+        {plan.length === 0 && <p className="rounded-xl bg-card p-4 text-sm text-muted-foreground shadow-card">Adicione exercícios pelo menu ⋮ para começar.</p>}
+        {plan.map((p) => {
+          const ex = byId.get(p.exerciseId);
+          const done = exerciseDone(session, p);
+          return p.exerciseId === active ? (
+            <ActiveExercise key={p.exerciseId} p={p} ex={ex} session={session} unit={unit} onPreview={() => ex && setPreview(ex)}
+              onSave={save} onRest={() => startRest(p.restSeconds)}
+              onSkip={() => save(skipExercise(session, p.exerciseId, unit))}
+              onAddSet={() => save({ ...session, plan: plan.map((x) => (x.exerciseId === p.exerciseId ? { ...x, targetSets: x.targetSets + 1 } : x)) })} />
+          ) : (
+            <ExerciseSummary key={p.exerciseId} p={p} ex={ex} session={session} done={done} onOpen={() => !done && setOpenId(p.exerciseId)} onPreview={() => ex && setPreview(ex)} />
+          );
+        })}
 
-      {plan.map((p) => {
-        const ex = byId.get(p.exerciseId);
-        const logs = session.setLogs.filter((l) => l.exerciseId === p.exerciseId);
-        return (
-          <Panel key={p.exerciseId}>
-            <div className="mb-3 flex items-start justify-between gap-2">
-              <div className="flex items-center gap-3">
-                <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-lg bg-surface" aria-hidden="true">{ex && <ExerciseVisual exercise={ex} />}</div>
-                <div>
-                <h2 className="font-semibold">{ex?.name ?? "Exercício"}</h2>
-                <p className="text-xs text-muted-foreground">{p.targetSets} × {p.repMin}–{p.repMax} reps · descanso {p.restSeconds}s{p.note ? ` · ${p.note}` : ""}</p>
-                </div>
-              </div>
-              <Button variant="ghost" size="sm" className="min-h-11" onClick={() => save(skipExercise(session, p.exerciseId, unit))}><SkipForward className="size-4" /> Pular</Button>
-            </div>
-            <div className="space-y-2">
-              {Array.from({ length: p.targetSets }, (_, i) => i + 1).map((n) => (
-                <SetRow key={n} n={n} unit={unit} log={logs.find((l) => l.setNumber === n)} prev={logs.find((l) => l.setNumber === n - 1)} repDefault={p.repMax}
-                  onDone={(reps, load) => { save(logSet(session, p.exerciseId, n, reps, load, unit)); if (p.restSeconds) { const t = Date.now(); setNow(t); setRestEnd(t + p.restSeconds * 1000); } }} />
-              ))}
-            </div>
-            <Button variant="link" size="sm" onClick={() => save({ ...session, plan: plan.map((x) => (x.exerciseId === p.exerciseId ? { ...x, targetSets: x.targetSets + 1 } : x)) })}>+ Série</Button>
-          </Panel>
-        );
-      })}
+        <Button size="lg" variant={allDone ? "default" : "outline"} className="min-h-12 w-full" onClick={() => setConfirm("finish")}><Check className="size-4" /> Concluir treino</Button>
+      </div>
 
-      <Button variant="outline" className="w-full min-h-12" onClick={() => setPicking(true)}><ListPlus className="size-4" /> Adicionar exercício</Button>
-      <Button size="lg" className="w-full min-h-12" onClick={() => setConfirm("finish")}><Check className="size-4" /> Concluir treino</Button>
+      {rest && <RestSheet left={restLeft} total={rest.total} onAdd={() => setRest({ ...rest, end: rest.end + 15000, total: rest.total + 15 })} onSkip={() => setRest(null)} />}
 
-      {restEnd && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-surface/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur" role="timer" aria-live="polite">
-          <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
-            <div><p className="text-xs text-muted-foreground">Descanso</p><p className="text-2xl font-semibold tabular-nums text-primary">{formatClock(restLeft)}</p></div>
-            <div className="flex gap-2">
-              <Button variant="outline" className="min-h-11" onClick={() => setRestEnd((e) => (e ?? Date.now()) + 15000)}>+15s</Button>
-              <Button variant="outline" className="min-h-11" onClick={() => setRestEnd((e) => (e ?? Date.now()) + 30000)}>+30s</Button>
-              <Button className="min-h-11" onClick={() => setRestEnd(null)}>Pular</Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog open={preview !== null} onOpenChange={(o) => !o && setPreview(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{preview?.name}</DialogTitle><DialogDescription>{preview?.muscleGroups.map((m) => MUSCLE_LABEL[m]).join(", ")}</DialogDescription></DialogHeader>
+          {preview && <div className="rounded-xl bg-white p-2"><ExerciseVisual exercise={preview} size="lg" /></div>}
+          {preview?.instructions.length ? <ol className="list-decimal space-y-1 pl-5 text-sm">{preview.instructions.map((i) => <li key={i}>{i}</li>)}</ol> : null}
+          {preview?.caution && <p className="text-sm text-muted-foreground">{preview.caution}</p>}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={picking} onOpenChange={setPicking}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -122,25 +126,132 @@ function LiveWorkout() {
 
       <ConfirmDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}
         title={confirm === "finish" ? "Concluir treino?" : "Cancelar treino?"}
-        description={confirm === "finish" ? "As séries registradas serão salvas no seu histórico." : "O treino não contará no seu progresso."}
+        description={confirm === "finish" ? (allDone ? "As séries registradas serão salvas no seu histórico." : "Ainda há séries sem registro. Elas não contarão no histórico.") : "O treino não contará no seu progresso."}
         confirmLabel={confirm === "finish" ? "Concluir" : "Cancelar treino"} destructive={confirm === "cancel"}
         onConfirm={() => void end(confirm === "finish" ? "completed" : "cancelled")} />
     </div>
   );
 }
 
-function SetRow({ n, unit, log, prev, repDefault, onDone }: { n: number; unit: string; log?: WorkoutSession["setLogs"][number]; prev?: WorkoutSession["setLogs"][number]; repDefault: number; onDone: (reps: number, load: number) => void }) {
-  const [load, setLoad] = useState(String(log?.load ?? prev?.load ?? ""));
-  const [reps, setReps] = useState(String(log?.reps ?? repDefault));
-  const done = log?.status === "done";
-  const skipped = log?.status === "skipped";
-  const valid = Number(reps) > 0 && Number(load) >= 0 && load !== "";
+function Thumb({ ex, onClick }: { ex?: Exercise; onClick: () => void }) {
   return (
-    <div className={`grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-2 rounded-lg p-1.5 ${done ? "bg-primary/10" : skipped ? "opacity-50" : ""}`}>
-      <span className="text-center text-sm font-semibold text-muted-foreground">{n}</span>
-      <Input aria-label={`Carga série ${n} (${unit})`} inputMode="decimal" placeholder={unit} value={load} onChange={(e) => setLoad(e.target.value.replace(",", "."))} className="h-11" />
-      <Input aria-label={`Repetições série ${n}`} inputMode="numeric" placeholder="reps" value={reps} onChange={(e) => setReps(e.target.value.replace(/\D/g, ""))} className="h-11" />
-      <Button size="icon" variant={done ? "default" : "outline"} className="size-11" disabled={!valid} aria-label={`Concluir série ${n}`} onClick={() => onDone(Number(reps), Number(load))}><Check className="size-4" /></Button>
+    <button type="button" onClick={onClick} aria-label={ex ? `Ver demonstração: ${ex.name}` : "Ver demonstração"} className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-border">
+      {ex ? <ExerciseVisual exercise={ex} /> : <Dumbbell className="size-6 text-muted-foreground" />}
+      <span className="absolute bottom-1 right-1 flex size-5 items-center justify-center rounded-full bg-brand/80 text-white" aria-hidden="true"><Play className="size-3 fill-current" /></span>
+    </button>
+  );
+}
+
+const muscleOf = (ex?: Exercise) => (ex?.muscleGroups[0] ? MUSCLE_LABEL[ex.muscleGroups[0]] : "—");
+
+function ExerciseSummary({ p, ex, session, done, onOpen, onPreview }: { p: PlanItem; ex?: Exercise; session: WorkoutSession; done: boolean; onOpen: () => void; onPreview: () => void }) {
+  return (
+    <div className={cn("flex items-start gap-3 rounded-2xl bg-card p-3 shadow-card", done && "opacity-80")}>
+      <Thumb ex={ex} onClick={onPreview} />
+      <button type="button" onClick={onOpen} disabled={done} className="min-w-0 flex-1 text-left" aria-label={done ? `${ex?.name ?? "Exercício"} concluído` : `Abrir ${ex?.name ?? "exercício"}`}>
+        <p className="line-clamp-2 font-semibold leading-snug">{ex?.name ?? "Exercício"}</p>
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1"><PersonStanding className="size-3.5" />{muscleOf(ex)}</span>
+          <span className="inline-flex items-center gap-1"><Layers className="size-3.5" />{p.targetSets}</span>
+          <span className="inline-flex items-center gap-1"><Repeat className="size-3.5" />{repRange(p)}</span>
+          <span className="inline-flex items-center gap-1"><Dumbbell className="size-3.5" />{loadsSummary(session, p)} (kg)</span>
+          <span className="inline-flex items-center gap-1"><Timer className="size-3.5" />{p.restSeconds}seg</span>
+        </p>
+      </button>
+      {done && <CircleCheck className="size-6 shrink-0 fill-success text-white" aria-label="Concluído" />}
+    </div>
+  );
+}
+
+function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet, onPreview }: {
+  p: PlanItem; ex?: Exercise; session: WorkoutSession; unit: WorkoutSession["setLogs"][number]["loadUnit"];
+  onSave: (s: WorkoutSession) => void; onRest: () => void; onSkip: () => void; onAddSet: () => void; onPreview: () => void;
+}) {
+  const logs = session.setLogs.filter((l) => l.exerciseId === p.exerciseId);
+  const [loads, setLoads] = useState<Record<number, string>>({});
+  const loadOf = (n: number) => loads[n] ?? String(logs.find((l) => l.setNumber === n)?.load ?? logs.find((l) => l.setNumber === n - 1)?.load ?? "");
+  const pending = nextPendingSet(session, p);
+  const num = (n: number) => Number(loadOf(n).replace(",", ".")) || 0;
+  const doSet = (n: number) => { onSave(logSet(session, p.exerciseId, n, p.repMax, num(n), unit)); onRest(); };
+  const doAll = () => {
+    const all: Record<number, number> = {};
+    for (let n = 1; n <= p.targetSets; n++) all[n] = num(n);
+    onSave(finishAllSets(session, p, all, unit));
+  };
+
+  return (
+    <section aria-label={ex?.name ?? "Exercício atual"} className="rounded-2xl bg-card p-3 shadow-card ring-2 ring-brand/15">
+      <div className="flex items-start gap-3">
+        <Thumb ex={ex} onClick={onPreview} />
+        <div className="min-w-0 flex-1">
+          <h2 className="line-clamp-2 font-semibold leading-snug">{ex?.name ?? "Exercício"}</h2>
+          <p className="mt-1 flex gap-3 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1"><PersonStanding className="size-3.5" />{muscleOf(ex)}</span>
+            <span className="inline-flex items-center gap-1"><Timer className="size-3.5" />{p.restSeconds}seg</span>
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-10 shrink-0" aria-label={`Opções de ${ex?.name ?? "exercício"}`}><MoreVertical className="size-5" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onAddSet}>Adicionar série</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onSkip}>Pular exercício</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {p.note && <p className="mt-2 rounded-lg bg-surface px-3 py-2 text-sm">Obs.: {p.note}</p>}
+
+      <div className="mt-3 grid grid-cols-[3rem_1fr_auto_6rem_2.5rem] items-center gap-x-2 px-1 pb-1 text-xs text-muted-foreground">
+        <span>Série</span><span>Repetições</span><span /><span className="text-center">Carga ({unit})</span><span className="text-center">Estado</span>
+      </div>
+      <ol className="space-y-2">
+        {Array.from({ length: p.targetSets }, (_, i) => i + 1).map((n) => {
+          const log = logs.find((l) => l.setNumber === n);
+          const done = log?.status === "done";
+          const skipped = log?.status === "skipped";
+          return (
+            <li key={n} className={cn("grid grid-cols-[3rem_1fr_auto_6rem_2.5rem] items-center gap-x-2 rounded-xl", skipped && "opacity-50")}>
+              <span className={cn("flex h-12 items-center justify-center rounded-lg text-base font-bold text-white", done ? "bg-success" : n === pending ? "bg-brand" : "bg-brand/70")}>{n}ª</span>
+              <span className="text-xl font-bold tabular-nums">{repRange(p)}</span>
+              <span className="text-lg text-muted-foreground" aria-hidden="true">×</span>
+              <input aria-label={`Carga série ${n} (${unit})`} inputMode="decimal" placeholder="0" value={loadOf(n)} disabled={!!log}
+                onChange={(e) => setLoads({ ...loads, [n]: e.target.value.replace(/[^\d.,]/g, "") })}
+                className="h-12 w-full rounded-lg border border-input bg-background text-center text-lg font-semibold tabular-nums outline-none focus:border-brand disabled:bg-surface" />
+              <button type="button" disabled={!!log} onClick={() => doSet(n)} aria-label={done ? `Série ${n} concluída` : `Concluir série ${n}`}
+                className={cn("mx-auto flex size-8 items-center justify-center rounded-full border-2", done ? "border-success bg-success text-white" : "border-input")}>
+                {done && <Check className="size-4" strokeWidth={3} />}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {pending !== null && (
+        <div className="mt-3 flex gap-2">
+          <Button className="h-12 flex-1 bg-brand text-base hover:bg-brand/90" onClick={() => doSet(pending)}>Finalizar série {pending}</Button>
+          <Button className="size-12 bg-brand hover:bg-brand/90" onClick={doAll} aria-label="Finalizar todas as séries"><CheckCheck className="size-5" /></Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function RestSheet({ left, total, onAdd, onSkip }: { left: number; total: number; onAdd: () => void; onSkip: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end bg-black/40" role="dialog" aria-label="Descanso">
+      <div className="mx-auto w-full max-w-xl rounded-t-3xl bg-card px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
+        <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />
+        <p className="text-center text-xl font-semibold">Descanso</p>
+        <p role="timer" aria-live="polite" className="my-4 text-center text-7xl font-bold tabular-nums text-brand">{left}</p>
+        <div className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
+          <div className="h-full rounded-full bg-brand transition-[width] duration-1000 ease-linear" style={{ width: `${total ? (left / total) * 100 : 0}%` }} />
+        </div>
+        <div className="mt-6 flex gap-2">
+          <Button variant="outline" className="h-12 w-24" onClick={onAdd}>+15s</Button>
+          <Button variant="outline" className="h-12 flex-1 border-brand text-brand hover:bg-brand/5 hover:text-brand" onClick={onSkip}>Pular descanso</Button>
+        </div>
+      </div>
     </div>
   );
 }
