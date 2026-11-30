@@ -12,4 +12,6 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Lets the preview tunnel (cloudflared quick tunnel) reach the dev server.
+  vite: { server: { allowedHosts: [".trycloudflare.com"] } },
 });

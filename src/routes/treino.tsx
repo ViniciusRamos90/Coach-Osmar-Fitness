@@ -86,7 +86,7 @@ function LiveWorkout() {
             <div className="space-y-2">
               {Array.from({ length: p.targetSets }, (_, i) => i + 1).map((n) => (
                 <SetRow key={n} n={n} unit={unit} log={logs.find((l) => l.setNumber === n)} prev={logs.find((l) => l.setNumber === n - 1)} repDefault={p.repMax}
-                  onDone={(reps, load) => { save(logSet(session, p.exerciseId, n, reps, load, unit)); if (p.restSeconds) setRestEnd(Date.now() + p.restSeconds * 1000); }} />
+                  onDone={(reps, load) => { save(logSet(session, p.exerciseId, n, reps, load, unit)); if (p.restSeconds) { const t = Date.now(); setNow(t); setRestEnd(t + p.restSeconds * 1000); } }} />
               ))}
             </div>
             <Button variant="link" size="sm" onClick={() => save({ ...session, plan: plan.map((x) => (x.exerciseId === p.exerciseId ? { ...x, targetSets: x.targetSets + 1 } : x)) })}>+ Série</Button>

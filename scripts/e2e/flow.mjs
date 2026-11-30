@@ -1,0 +1,50 @@
+// End-to-end student flow: create routine -> activate -> start from Hoje -> log sets -> finish.
+import { chromium } from "playwright-core";
+const [base, out] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "pt-BR" });
+await ctx.addInitScript(() => localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify({ goal: "ganhar", challenge: "x", focus: "x", experience: "x", gym: "x", cardio: true, days: [0, 2, 4], time: "19:00", sex: "m", birth: "1990-01-01", heightCm: 175, weightKg: 80, targetKg: 76, completedAt: "2026-11-30T00:00:00Z" })));
+const p = await ctx.newPage();
+const errors = [];
+p.on("pageerror", (e) => errors.push(String(e)));
+p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+const step = async (name, fn) => {
+  try { await fn(); console.log("ok   " + name); }
+  catch (e) { console.log("FAIL " + name + ": " + e.message.split("\n")[0]); await p.screenshot({ path: `${out}/fail.png` }); await b.close(); process.exit(1); }
+};
+await step("abrir Rotinas", async () => { await p.goto(base + "/rotinas", { waitUntil: "networkidle" }); await p.getByRole("button", { name: "Nova rotina" }).click(); });
+await step("nomear rotina", async () => { await p.getByPlaceholder("Ex.: Superior / Inferior").fill("Treino A"); });
+await step("adicionar 2 exercícios", async () => {
+  for (const q of ["Supino reto", "Rosca direta"]) {
+    await p.getByRole("button", { name: "Adicionar exercício do catálogo" }).click();
+    await p.getByPlaceholder("Buscar exercício…").fill(q);
+    await p.getByRole("dialog").locator("li button").first().click();
+    const back = p.getByRole("button", { name: "Voltar ao editor" });
+    if (await back.isVisible().catch(() => false)) await back.click();
+  }
+});
+await p.screenshot({ path: `${out}/flow-editor.png`, fullPage: true });
+await step("salvar rotina", async () => { await p.getByRole("button", { name: "Salvar no dispositivo" }).click(); await p.getByText("Treino A").first().waitFor(); });
+await p.screenshot({ path: `${out}/flow-rotinas.png`, fullPage: true });
+await step("ativar rotina (se preciso)", async () => { const a = p.getByRole("button", { name: "Ativar" }); if (await a.count()) await a.first().click(); });
+await step("Hoje mostra o treino e inicia", async () => {
+  await p.goto(base + "/hoje", { waitUntil: "networkidle" });
+  await p.screenshot({ path: `${out}/flow-hoje.png`, fullPage: true });
+  await p.getByRole("button", { name: /Iniciar|Começar/ }).first().click();
+  await p.waitForURL(/\/treino/);
+});
+await step("registrar série 1 do exercício 1", async () => {
+  await p.getByLabel(/Carga série 1/).first().fill("40");
+  await p.getByLabel("Concluir série 1").first().click();
+  await p.getByRole("timer").waitFor({ timeout: 5000 });
+});
+await p.screenshot({ path: `${out}/flow-treino.png`, fullPage: true });
+await step("concluir treino", async () => {
+  await p.getByRole("button", { name: "Concluir treino" }).click();
+  await p.getByRole("button", { name: "Concluir", exact: true }).click();
+  await p.waitForURL(/\/hoje/);
+});
+await p.waitForTimeout(800);
+await p.screenshot({ path: `${out}/flow-fim.png`, fullPage: true });
+console.log(errors.length ? "console errors:\n  " + errors.join("\n  ") : "no console errors");
+await b.close();

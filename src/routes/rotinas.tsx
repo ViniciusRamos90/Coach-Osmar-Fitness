@@ -154,7 +154,7 @@ function RoutineEditor({ initial, onClose }: { initial: Routine; onClose: () => 
                     </div>
                   </div>
                   <div className="grid grid-cols-4 gap-2 text-xs">
-                    {([["targetSets", "Séries"], ["repMin", "Rep. mín."], ["repMax", "Rep. máx."], ["restSeconds", "Descanso (s)"]] as const).map(([k, label]) => (
+                    {([["targetSets", "Séries"], ["repMin", "Rep. mín."], ["repMax", "Rep. máx."], ["restSeconds", "Desc. (s)"]] as const).map(([k, label]) => (
                       <label key={k} className="space-y-1">{label}
                         <Input inputMode="numeric" value={String(e[k])} onChange={(ev) => setEx(e.id, { [k]: num(ev.target.value) })} className="h-11" />
                       </label>

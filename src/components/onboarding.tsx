@@ -70,6 +70,7 @@ const GOALS = [
   { v: "perder", l: "Perder gordura", d: "Emagrecer sem perder massa muscular" },
   { v: "definir", l: "Definir o corpo", d: "Reduzir gordura e destacar os músculos" },
 ] as const;
+export const goalLabel = (g: Anamnesis["goal"]) => GOALS.find((x) => x.v === g)?.l ?? "";
 const CHALLENGES = [
   { v: "o-que-treinar", l: "Saber o que treinar", d: "Fico na dúvida em cada escolha do treino" },
   { v: "resultados", l: "Ver resultados", d: "Sinto que consigo evoluir mais que isso" },

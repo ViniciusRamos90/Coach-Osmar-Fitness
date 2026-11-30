@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "e2e:telas": "node scripts/e2e/shot.mjs http://localhost:8080 e2e-out",
+    "e2e:fluxo": "node scripts/e2e/flow.mjs http://localhost:8080 e2e-out"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -94,6 +96,7 @@
     "globals": "^15.15.0",
     "jsdom": "^20.0.3",
     "nitro": "3.0.260603-beta",
+    "playwright-core": "^1.65.1",
     "postgres": "^3.4.9",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",

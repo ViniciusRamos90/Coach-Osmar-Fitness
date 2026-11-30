@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Activity, Compass, Dumbbell, Library, ListChecks, Search } from "lucide-react";
+import { Activity, CalendarRange, Dumbbell, Library, ListChecks, Search } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
@@ -8,12 +8,12 @@ import { buildCatalog } from "@/lib/local/catalog";
 const EXERCISES = buildCatalog();
 import { FormHost } from "./forms";
 import { LoadingState, Logo } from "./common";
-import { Onboarding, useAnamnesis } from "./onboarding";
+import { Onboarding, goalLabel, useAnamnesis } from "./onboarding";
 
 const NAV = [
   { to: "/hoje", label: "Hoje", icon: Dumbbell },
   { to: "/atividades", label: "Atividades", icon: ListChecks },
-  { to: "/rotinas", label: "Rotinas", icon: Compass },
+  { to: "/rotinas", label: "Rotinas", icon: CalendarRange },
   { to: "/exercicios", label: "Exercícios", icon: Library },
   { to: "/corpo", label: "Corpo", icon: Activity },
 ] as const;
@@ -109,10 +109,23 @@ function QuickSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const { hydrated } = useStore();
+  const { hydrated, data, updateProfile } = useStore();
   const { pathname } = useLocation();
   const [searchOpen, setSearchOpen] = useState(false);
   const { anamnesis, save } = useAnamnesis();
+
+  // The anamnesis asks height, weight and goal: carry them into the profile once,
+  // so Corpo and Perfil don't show 0 kg / 0 m (also fixes users who onboarded earlier).
+  useEffect(() => {
+    if (!hydrated || !anamnesis) return;
+    const p = data.profile;
+    if (p.heightCm && p.initialWeightKg && p.goal) return;
+    updateProfile({
+      heightCm: p.heightCm || anamnesis.heightCm || 0,
+      initialWeightKg: p.initialWeightKg || anamnesis.weightKg || 0,
+      goal: p.goal || goalLabel(anamnesis.goal),
+    });
+  }, [hydrated, anamnesis, data.profile, updateProfile]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

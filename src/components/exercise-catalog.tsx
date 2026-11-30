@@ -50,7 +50,7 @@ export function ExerciseBrowser({ exercises, onSelect, actionLabel }: { exercise
               <button onClick={() => onSelect(e)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left hover:bg-accent/40 focus-visible:outline-2">
                 <span className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg bg-surface" aria-hidden="true"><ExerciseVisual exercise={e} /></span>
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{e.name}</span>
+                  <span className="line-clamp-2 font-medium leading-snug">{e.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{e.muscleGroups.map((m) => MUSCLE_LABEL[m]).join(", ")} · {EQUIPMENT_LABEL[e.equipment]}</span>
                 </span>
                 {actionLabel && <span className="ml-auto text-xs font-medium text-primary">{actionLabel}</span>}

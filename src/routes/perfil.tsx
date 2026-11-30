@@ -43,7 +43,7 @@ function Perfil() {
   return (
     <div className="mx-auto max-w-2xl space-y-5 page-enter">
       <Button variant="ghost" size="sm" asChild className="-ml-2 text-muted-foreground">
-        <Link to="/treinos"><ArrowLeft className="size-4" /> Voltar aos treinos</Link>
+        <Link to="/hoje"><ArrowLeft className="size-4" /> Voltar</Link>
       </Button>
       <PageHeader title="Meu perfil" />
       <Panel>
