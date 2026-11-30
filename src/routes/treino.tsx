@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Check, CheckCheck, CircleCheck, Dumbbell, Layers, MoreVertical, PersonStanding, Play, Repeat, Timer } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, CircleCheck, Dumbbell, Layers, MoreVertical, PersonStanding, Play, Repeat, RotateCcw, Timer } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button, ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
 import { ExerciseBrowser } from "@/components/exercise-catalog";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { sessionRepo, useActiveSession, useExercises, usePrefs } from "@/lib/local/db";
-import { currentExercise, exerciseDone, finishAllSets, formatClock, loadsSummary, logSet, nextPendingSet, repRange, skipExercise } from "@/lib/local/session";
+import { currentExercise, exerciseDone, finishAllSets, formatClock, loadsSummary, logSet, nextPendingSet, repRange, resetExercise, skipExercise } from "@/lib/local/session";
 import { MUSCLE_LABEL, type Exercise, type WorkoutSession } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +57,8 @@ function LiveWorkout() {
   const plan = session.plan ?? [];
   const save = (s: WorkoutSession) => void sessionRepo.save(s);
   const elapsed = Math.floor((now - new Date(session.startedAt).getTime()) / 1000);
-  const active = openId && plan.some((p) => p.exerciseId === openId && !exerciseDone(session, p)) ? openId : currentExercise(session);
+  // openId = exercício que o aluno abriu tocando no card (pode ser um já concluído, para revisar ou reiniciar)
+  const active = openId && plan.some((p) => p.exerciseId === openId) ? openId : currentExercise(session);
   const allDone = plan.length > 0 && plan.every((p) => exerciseDone(session, p));
   const startRest = (sec: number) => { if (!sec) return; const t = Date.now(); setNow(t); setRest({ end: t + sec * 1000, total: sec }); };
   const end = async (status: "completed" | "cancelled") => {
@@ -92,11 +93,13 @@ function LiveWorkout() {
           const done = exerciseDone(session, p);
           return p.exerciseId === active ? (
             <ActiveExercise key={p.exerciseId} p={p} ex={ex} session={session} unit={unit} onPreview={() => ex && setPreview(ex)}
-              onSave={save} onRest={() => startRest(p.restSeconds)}
+              onSave={(s) => { save(s); if (exerciseDone(s, p)) setOpenId(null); }} onRest={() => startRest(p.restSeconds)}
+              onReset={() => { setRest(null); setOpenId(p.exerciseId); save(resetExercise(session, p.exerciseId)); }}
+              onClose={openId === p.exerciseId && exerciseDone(session, p) ? () => setOpenId(null) : undefined}
               onSkip={() => save(skipExercise(session, p.exerciseId, unit))}
               onAddSet={() => save({ ...session, plan: plan.map((x) => (x.exerciseId === p.exerciseId ? { ...x, targetSets: x.targetSets + 1 } : x)) })} />
           ) : (
-            <ExerciseSummary key={p.exerciseId} p={p} ex={ex} session={session} done={done} onOpen={() => !done && setOpenId(p.exerciseId)} onPreview={() => ex && setPreview(ex)} />
+            <ExerciseSummary key={p.exerciseId} p={p} ex={ex} session={session} done={done} onOpen={() => setOpenId(p.exerciseId)} onPreview={() => ex && setPreview(ex)} />
           );
         })}
 
@@ -148,7 +151,7 @@ function ExerciseSummary({ p, ex, session, done, onOpen, onPreview }: { p: PlanI
   return (
     <div className={cn("flex items-start gap-3 rounded-2xl bg-card p-3 shadow-card", done && "opacity-80")}>
       <Thumb ex={ex} onClick={onPreview} />
-      <button type="button" onClick={onOpen} disabled={done} className="min-w-0 flex-1 text-left" aria-label={done ? `${ex?.name ?? "Exercício"} concluído` : `Abrir ${ex?.name ?? "exercício"}`}>
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left" aria-label={done ? `Abrir ${ex?.name ?? "exercício"}, concluído` : `Abrir ${ex?.name ?? "exercício"}`}>
         <p className="line-clamp-2 font-semibold leading-snug">{ex?.name ?? "Exercício"}</p>
         <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1"><PersonStanding className="size-3.5" />{muscleOf(ex)}</span>
@@ -163,16 +166,25 @@ function ExerciseSummary({ p, ex, session, done, onOpen, onPreview }: { p: PlanI
   );
 }
 
-function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet, onPreview }: {
+function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet, onPreview, onReset, onClose }: {
   p: PlanItem; ex?: Exercise; session: WorkoutSession; unit: WorkoutSession["setLogs"][number]["loadUnit"];
   onSave: (s: WorkoutSession) => void; onRest: () => void; onSkip: () => void; onAddSet: () => void; onPreview: () => void;
+  onReset: () => void; onClose?: (() => void) | undefined;
 }) {
+  const [confirmReset, setConfirmReset] = useState(false);
   const logs = session.setLogs.filter((l) => l.exerciseId === p.exerciseId);
   const [loads, setLoads] = useState<Record<number, string>>({});
   const loadOf = (n: number) => loads[n] ?? String(logs.find((l) => l.setNumber === n)?.load ?? logs.find((l) => l.setNumber === n - 1)?.load ?? "");
   const pending = nextPendingSet(session, p);
   const num = (n: number) => Number(loadOf(n).replace(",", ".")) || 0;
   const doSet = (n: number) => { onSave(logSet(session, p.exerciseId, n, p.repMax, num(n), unit)); onRest(); };
+  const reset = () => {
+    // mantém as cargas já usadas preenchidas para refazer o exercício
+    const kept: Record<number, string> = {};
+    for (const l of logs) if (l.status === "done" && l.load) kept[l.setNumber] = String(l.load);
+    setLoads({ ...kept, ...loads });
+    onReset();
+  };
   const doAll = () => {
     const all: Record<number, number> = {};
     for (let n = 1; n <= p.targetSets; n++) all[n] = num(n);
@@ -196,7 +208,8 @@ function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={onAddSet}>Adicionar série</DropdownMenuItem>
-            <DropdownMenuItem onSelect={onSkip}>Pular exercício</DropdownMenuItem>
+            {pending !== null && <DropdownMenuItem onSelect={onSkip}>Pular exercício</DropdownMenuItem>}
+            {logs.length > 0 && <DropdownMenuItem onSelect={() => setConfirmReset(true)}>Reiniciar exercício</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -233,6 +246,15 @@ function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet
           <Button className="size-12 bg-brand hover:bg-brand/90" onClick={doAll} aria-label="Finalizar todas as séries"><CheckCheck className="size-5" /></Button>
         </div>
       )}
+      {pending === null && (
+        <div className="mt-3 flex gap-2">
+          <Button variant="outline" className="h-12 flex-1 border-brand text-brand hover:bg-brand/5 hover:text-brand" onClick={() => setConfirmReset(true)}><RotateCcw className="size-4" /> Reiniciar exercício</Button>
+          {onClose && <Button variant="outline" className="h-12" onClick={onClose}>Fechar</Button>}
+        </div>
+      )}
+      <ConfirmDialog open={confirmReset} onOpenChange={setConfirmReset} title="Reiniciar exercício?"
+        description="As séries registradas deste exercício serão apagadas para você fazer de novo. As cargas ficam preenchidas."
+        confirmLabel="Reiniciar" destructive={false} onConfirm={() => { setConfirmReset(false); reset(); }} />
     </section>
   );
 }

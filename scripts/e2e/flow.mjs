@@ -51,6 +51,22 @@ await step("finalizar todas as séries -> próximo exercício abre", async () =>
   await p.getByLabel(/concluído$/).first().waitFor();
 });
 await p.screenshot({ path: `${out}/flow-treino.png`, fullPage: true });
+await step("voltar ao exercício concluído", async () => {
+  await p.getByRole("button", { name: /^Abrir Supino.*concluído$/ }).click();
+  await p.getByRole("region", { name: /Supino/ }).getByRole("button", { name: "Reiniciar exercício" }).waitFor();
+  await p.screenshot({ path: `${out}/flow-revisar.png`, fullPage: true });
+});
+await step("reiniciar exercício mantém a carga", async () => {
+  await p.getByRole("button", { name: "Reiniciar exercício" }).click();
+  await p.getByRole("button", { name: "Reiniciar", exact: true }).click();
+  await p.getByRole("region", { name: /Supino/ }).getByRole("button", { name: "Finalizar série 1" }).waitFor();
+  const v = await p.getByLabel(/Carga série 1/).first().inputValue();
+  if (v !== "40") throw new Error("carga esperada 40, veio " + v);
+});
+await step("refazer e voltar ao próximo exercício", async () => {
+  await p.getByRole("button", { name: "Finalizar todas as séries" }).click();
+  await p.getByRole("region", { name: /Rosca/ }).waitFor();
+});
 await step("concluir treino", async () => {
   await p.getByRole("button", { name: "Concluir treino" }).click();
   await p.getByRole("button", { name: "Concluir", exact: true }).click();

@@ -56,6 +56,11 @@ describe("execução estilo ficha (série a série)", () => {
     expect(s.setLogs.find((l) => l.setNumber === 2)?.load).toBe(45);
     expect(s.setLogs.find((l) => l.setNumber === 1)?.load).toBe(40); // não sobrescreve série já feita
     expect(currentExercise(s)).toBe(cruc!.exerciseId);
+    const { resetExercise } = await import("./session");
+    const reset = resetExercise(s, "supino");
+    expect(nextPendingSet(reset, supino!)).toBe(1); // reinicia do zero
+    expect(currentExercise(reset)).toBe("supino");
+    expect(reset.setLogs.some((l) => l.exerciseId === cruc!.exerciseId)).toBe(s.setLogs.some((l) => l.exerciseId === cruc!.exerciseId)); // não mexe nos outros
     expect(repRange({ repMin: 8, repMax: 12 })).toBe("8-12");
     expect(repRange({ repMin: 10, repMax: 10 })).toBe("10");
   });

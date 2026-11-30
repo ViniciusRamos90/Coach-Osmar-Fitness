@@ -23,6 +23,9 @@ export function skipExercise(s: WorkoutSession, exerciseId: string, unit: LoadUn
   return next;
 }
 
+/** Apaga as séries registradas (feitas ou puladas) de um exercício, para refazê-lo do zero. */
+export const resetExercise = (s: WorkoutSession, exerciseId: string): WorkoutSession => ({ ...s, setLogs: s.setLogs.filter((l) => l.exerciseId !== exerciseId) });
+
 type PlanItem = NonNullable<WorkoutSession["plan"]>[number];
 
 /** Número da próxima série ainda não registrada do exercício, ou null se todas já foram. */
