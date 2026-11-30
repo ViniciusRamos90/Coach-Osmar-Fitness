@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ClipboardList, Database, LogOut, Pencil, RotateCcw, Target } from "lucide-react";
+import { ArrowLeft, ClipboardList, Database, Pencil, RotateCcw, Target } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -24,12 +24,11 @@ export const Route = createFileRoute("/perfil")({
 });
 
 function Perfil() {
-  const { data, updateProfile, resetData, setSignedOut } = useStore();
+  const { data, updateProfile, resetData } = useStore();
   const p = data.profile;
   const [editing, setEditing] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [confirmOut, setConfirmOut] = useState(false);
   const { reset: redoAnamnesis } = useAnamnesis();
 
   const rows: [string, string][] = [
@@ -76,18 +75,16 @@ function Perfil() {
           <li>Tema: escuro</li>
           <li>Unidades: kg e cm (padrão brasileiro)</li>
           <li>Semana: segunda a domingo</li>
-          <li className="flex gap-2"><Database className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Dados salvos na sua conta e sincronizados entre dispositivos.</li>
+          <li className="flex gap-2"><Database className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Dados salvos neste aparelho.</li>
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setConfirmReset(true)}><RotateCcw className="size-4" /> Restaurar dados iniciais</Button>
-          <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setConfirmOut(true)}><LogOut className="size-4" /> Sair</Button>
         </div>
       </Panel>
 
       <ProfileDialog open={editing} onOpenChange={setEditing} />
       <GoalDialog open={goalOpen} onOpenChange={setGoalOpen} current={p.goal} onSave={(goal) => { updateProfile({ goal }); toast.success("Alterações salvas."); }} />
       <ConfirmDialog open={confirmReset} onOpenChange={setConfirmReset} title="Restaurar dados iniciais?" description="Seus treinos e medições serão substituídos pelos dados de demonstração." confirmLabel="Restaurar" onConfirm={() => { resetData(); toast.success("Dados de demonstração restaurados."); }} />
-      <ConfirmDialog open={confirmOut} onOpenChange={setConfirmOut} title="Sair da conta?" description="Você poderá entrar novamente com seu e-mail e senha." confirmLabel="Sair" destructive={false} onConfirm={() => setSignedOut(true)} />
     </div>
   );
 }

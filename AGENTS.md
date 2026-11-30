@@ -1,22 +1,21 @@
-<!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+> Development moved off Lovable (2026-11-30) and now happens locally with Claude Code.
+> The GitHub repo may still be linked to the old Lovable project: never rewrite
+> published git history (force push, rebase/amend/squash of pushed commits), and keep
+> pushed branches in a working state. Reply to the user in Portuguese (pt-BR).
+
+## Product rules
+- 100% mobile-first. The current app is the student view; the coach panel (`/admin`, to do) is desktop-first but must also work on a phone. Context and decisions: `docs/contexto.md`.
+- Frontend/design phase: no login and no server. Billing/financeiro is out of scope until a future build.
 
 ## Project rules
-- Data lives in Lovable Cloud; `src/lib/store.tsx` keeps the same API for screens and persists optimistically through `src/lib/db.ts` (the only DB access layer), resyncing on error — screens never touch the database directly.
-- Every user table is owned by `coach_id`/`id` = auth.uid() with RLS; child tables (workout_exercises) check ownership via the parent.
-- Derived values (current weight, attendance, balances, chart series, insights) are computed in `src/lib/calc.ts`, never stored — keeps all screens consistent.
-- Create/edit forms for workouts, measurements and transactions open via the store's `openForm` and render once in `FormHost`, so any screen can trigger them.
+- App data (profile, workouts, measurements) lives on the device: `src/lib/store.tsx` keeps the same API for screens and persists optimistically through `src/lib/db.ts` (the only data access layer, localStorage for now), reloading on error — screens never touch storage directly. Swap `db.ts` for database calls in the backend phase.
+- Derived values (current weight, attendance, chart series, insights) are computed in `src/lib/calc.ts`, never stored — keeps all screens consistent.
+- Create/edit forms for workouts and measurements open via the store's `openForm` and render once in `FormHost`, so any screen can trigger them.
 - tsconfig has `exactOptionalPropertyTypes` and `noPropertyAccessFromIndexSignature` off to keep form/state code simple.
-- AI calls live in `*.server.ts` behind authenticated `*.functions.ts` server functions (Lovable AI Gateway, Responses API, structured output) — keeps the key and prompts server-side.
-- Onboarding answers are kept per user in browser storage (`src/components/onboarding.tsx`) during the frontend-first phase; move to the database when the backend phase starts.
+- The AI plan (`/plano-ia`, `training-plan.*.ts`) depends on the Lovable AI Gateway and is hidden from navigation until the backend phase; keep AI calls server-side in `*.server.ts` behind `*.functions.ts` when it returns.
+- Onboarding answers are kept in browser storage (`src/components/onboarding.tsx`) under `LOCAL_USER_ID`; move to the database when the backend phase starts.
 - Fase 1 local data (routines, catalog, sessions, prefs) lives in IndexedDB via Dexie in `src/lib/local/`; pure logic in `routines.ts` is unit-tested — offline-first, no account needed.
 - The licensed exercise library (1,111 items, ids lib-NNNN) is generated into `src/lib/local/library-data.ts`/`library-media.ts` from the user JSON; GIFs are CDN asset pointers in `src/assets/library/`, and missing items are added to IndexedDB on open so favorites survive.
 - Image resolution for exercises goes through `resolveVisual` in `src/lib/local/exercise-media.ts` (manifest keyed by exercise id, review status defaults to pending) — one place to change images.
+- Tooling: use `bun` (`bun run dev`, `bun run test`); `npx` resolves the wrong binaries here.

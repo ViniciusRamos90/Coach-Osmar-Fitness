@@ -8,7 +8,6 @@ import { buildCatalog } from "@/lib/local/catalog";
 const EXERCISES = buildCatalog();
 import { FormHost } from "./forms";
 import { LoadingState, Logo } from "./common";
-import { AuthScreen } from "./auth";
 import { Onboarding, useAnamnesis } from "./onboarding";
 
 const NAV = [
@@ -93,7 +92,7 @@ function QuickSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
           <CommandItem onSelect={() => go(() => openForm({ kind: "measurement" }))}>Registrar medidas</CommandItem>
         </CommandGroup>
         <CommandGroup heading="Páginas">
-          {[...NAV, { to: "/perfil" as const, label: "Meu perfil" }, { to: "/plano-ia" as const, label: "Gerar plano com IA" }].map((n) => (
+          {[...NAV, { to: "/perfil" as const, label: "Meu perfil" }].map((n) => (
             <CommandItem key={n.to} onSelect={() => go(() => navigate({ to: n.to }))}>{n.label}</CommandItem>
           ))}
         </CommandGroup>
@@ -110,7 +109,7 @@ function QuickSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const { hydrated, signedOut } = useStore();
+  const { hydrated } = useStore();
   const { pathname } = useLocation();
   const [searchOpen, setSearchOpen] = useState(false);
   const { anamnesis, save } = useAnamnesis();
@@ -128,7 +127,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   if (pathname === "/reset-password") return <>{children}</>;
   if (!hydrated) return <LoadingState />;
-  if (signedOut) return <AuthScreen />;
   if (anamnesis === undefined) return <LoadingState />;
   if (anamnesis === null) return <Onboarding onDone={save} />;
 

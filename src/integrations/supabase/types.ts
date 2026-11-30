@@ -62,45 +62,6 @@ export type Database = {
         }
         Relationships: []
       }
-      financial_transactions: {
-        Row: {
-          amount_cents: number
-          category: string | null
-          coach_id: string
-          created_at: string
-          description: string
-          id: string
-          notes: string | null
-          transaction_date: string
-          type: string
-          updated_at: string
-        }
-        Insert: {
-          amount_cents: number
-          category?: string | null
-          coach_id?: string
-          created_at?: string
-          description: string
-          id?: string
-          notes?: string | null
-          transaction_date: string
-          type: string
-          updated_at?: string
-        }
-        Update: {
-          amount_cents?: number
-          category?: string | null
-          coach_id?: string
-          created_at?: string
-          description?: string
-          id?: string
-          notes?: string | null
-          transaction_date?: string
-          type?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           created_at: string

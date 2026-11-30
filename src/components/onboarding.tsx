@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { buildPlan } from "@/lib/calc";
 import { parseNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { LOCAL_USER_ID } from "@/lib/db";
 import { useStore } from "@/lib/store";
 import { Logo } from "./common";
 
@@ -46,8 +47,7 @@ export function resetAnamnesis(uid: string) {
 
 /** Returns undefined until read on the client, then the saved anamnesis or null. */
 export function useAnamnesis() {
-  const { session } = useStore();
-  const uid = session?.user.id ?? "";
+  const uid = LOCAL_USER_ID;
   const [value, setValue] = useState<Anamnesis | null | undefined>(undefined);
   useEffect(() => {
     if (!uid) return;
