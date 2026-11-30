@@ -75,7 +75,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#0B0D10" },
+      { name: "theme-color", content: "#131258" },
       { title: "Coach Osmar" },
       { name: "description", content: "Treinos, recuperação muscular e evolução física em um só lugar." },
       { property: "og:type", content: "website" },
@@ -97,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className="dark">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
       </head>
@@ -118,7 +118,7 @@ function RootComponent() {
         <AppLayout>
           <Outlet />
         </AppLayout>
-        <Toaster theme="dark" position="top-center" richColors closeButton />
+        <Toaster theme="light" position="top-center" richColors closeButton />
       </StoreProvider>
     </QueryClientProvider>
   );

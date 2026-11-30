@@ -19,17 +19,7 @@ import type { WorkoutStatus } from "@/lib/types";
 import { STATUS_LABEL } from "@/lib/types";
 
 export function Logo({ className }: { className?: string }) {
-  return (
-    <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
-      <svg viewBox="0 0 24 24" className="size-6 text-primary" aria-hidden="true">
-        <path d="M3 18 L9 10 L13 14 L21 5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="21" cy="5" r="1.8" fill="currentColor" />
-      </svg>
-      <span>
-        Coach <span className="text-primary">Osmar</span>
-      </span>
-    </span>
-  );
+  return <img src="/media/logo-sm.png" alt="Coach Osmar Bacchiega" width={320} height={154} className={cn("h-9 w-auto", className)} />;
 }
 
 export function PageHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {

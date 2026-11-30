@@ -21,7 +21,7 @@ const NAV = [
 export function UserAvatar({ name, size = "md" }: { name: string; size?: "md" | "lg" }) {
   const initials = name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
   return (
-    <span className={size === "lg" ? "flex size-16 items-center justify-center rounded-full border-2 border-primary bg-elevated text-xl font-semibold" : "flex size-9 items-center justify-center rounded-full border border-primary/60 bg-elevated text-sm font-semibold"} aria-hidden="true">
+    <span className={size === "lg" ? "flex size-16 items-center justify-center rounded-full border-2 border-primary bg-elevated text-xl font-semibold" : "flex size-9 items-center justify-center rounded-full border-2 border-white/70 bg-white text-sm font-semibold text-brand"} aria-hidden="true">
       {initials || "?"}
     </span>
   );
@@ -30,16 +30,16 @@ export function UserAvatar({ name, size = "md" }: { name: string; size?: "md" | 
 function AppHeader({ onSearch }: { onSearch: () => void }) {
   const { data } = useStore();
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
+    <header className="sticky top-0 z-30 bg-brand text-brand-foreground shadow-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
-        <Link to="/hoje" aria-label="Coach Osmar — início">
-          <Logo />
+        <Link to="/hoje" aria-label="Coach Osmar — início" className="rounded-lg bg-white px-2 py-1">
+          <Logo className="h-8" />
         </Link>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={onSearch} aria-label="Busca rápida (Ctrl+K)" className="text-muted-foreground">
+          <Button variant="ghost" size="sm" onClick={onSearch} aria-label="Busca rápida (Ctrl+K)" className="text-brand-foreground/80 hover:bg-white/10 hover:text-brand-foreground">
             <Search className="size-4" />
             <span className="hidden sm:inline">Buscar</span>
-            <kbd className="hidden rounded border px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
+            <kbd className="hidden rounded border border-white/30 px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
           </Button>
           <Link to="/perfil" aria-label="Abrir meu perfil" className="rounded-full transition-opacity hover:opacity-80">
             <UserAvatar name={data.profile.name} />
@@ -52,7 +52,7 @@ function AppHeader({ onSearch }: { onSearch: () => void }) {
 
 function BottomNavigation() {
   return (
-    <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 border-t bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgb(19_18_88/0.15)]">
       <ul className="mx-auto grid max-w-xl grid-cols-5">
         {NAV.map(({ to, label, icon: Icon }) => (
           <li key={to}>

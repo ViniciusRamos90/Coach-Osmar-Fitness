@@ -21,6 +21,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -44,35 +46,38 @@
 
 :root {
   --radius: 0.75rem;
-  --background: #08090c;
-  --surface: #0e1015;
-  --card: #13151c;
-  --elevated: #1b1e27;
-  --foreground: #ffffff;
-  --card-foreground: oklch(0.97 0.003 250);
-  --popover: #1b1e27;
-  --popover-foreground: oklch(0.97 0.003 250);
+  /* Light theme; brand colors sampled from the Coach Osmar logo: wine #7d1919, navy #131258. */
+  --background: #f3f4f8;
+  --surface: #eceef4;
+  --card: #ffffff;
+  --elevated: #f6f7fa;
+  --foreground: #16172b;
+  --card-foreground: #16172b;
+  --popover: #ffffff;
+  --popover-foreground: #16172b;
   --primary: #7d1919;
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: #1b1e27;
-  --secondary-foreground: oklch(0.97 0.003 250);
-  --muted: #1b1e27;
-  --muted-foreground: #a1a1aa;
-  --accent: #060733;
-  --accent-foreground: oklch(0.97 0.003 250);
-  --destructive: oklch(0.65 0.2 25);
-  --destructive-foreground: oklch(0.97 0.003 250);
-  --success: oklch(0.74 0.16 150);
-  --warning: oklch(0.8 0.15 75);
-  --border: #262a3a;
-  --input: #2a2e3d;
-  --ring: #b03030;
-  --chart-1: #c23a3a;
-  --chart-2: #4a50a8;
-  --chart-3: oklch(0.74 0.16 150);
-  --chart-4: oklch(0.8 0.15 75);
-  --chart-5: oklch(0.65 0.2 25);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 30%), 0 8px 24px -12px oklch(0 0 0 / 50%);
+  --primary-foreground: #ffffff;
+  --brand: #131258;
+  --brand-foreground: #ffffff;
+  --secondary: #eceef4;
+  --secondary-foreground: #16172b;
+  --muted: #eceef4;
+  --muted-foreground: #5d6173;
+  --accent: #eef0f7;
+  --accent-foreground: #16172b;
+  --destructive: #c0392b;
+  --destructive-foreground: #ffffff;
+  --success: #1f9d55;
+  --warning: #c98a04;
+  --border: #e1e3ea;
+  --input: #d6d9e2;
+  --ring: #7d1919;
+  --chart-1: #7d1919;
+  --chart-2: #131258;
+  --chart-3: #1f9d55;
+  --chart-4: #c98a04;
+  --chart-5: #c0392b;
+  --shadow-card: 0 1px 2px rgb(19 18 88 / 6%), 0 6px 18px -10px rgb(19 18 88 / 18%);
 }
 
 @layer base {
@@ -80,7 +85,7 @@
     border-color: var(--color-border);
   }
   html {
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
     background-color: var(--color-background);
@@ -125,5 +130,3 @@
   }
 }
 
-/* Wine #7d1919 is too dark for text on dark bg; text uses a lighter tint of the same hue. */
-.text-primary { color: oklch(0.68 0.15 25); }
