@@ -37,3 +37,14 @@ describe("onboarding plan", () => {
     expect(buildPlan(120, 70, 5).weeks).toBe(52);
   });
 });
+
+describe("IMC", () => {
+  it("calcula e classifica pelas faixas da OMS", async () => {
+    const { bmi, bmiClass } = await import("./calc");
+    expect(bmi(80, 175)).toBe(26.1);
+    expect(bmi(0, 175)).toBeNull();
+    expect(bmiClass(26.1)).toBe("Sobrepeso");
+    expect(bmiClass(22)).toBe("Peso normal");
+    expect(bmiClass(null)).toBe("—");
+  });
+});

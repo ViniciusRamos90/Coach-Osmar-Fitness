@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e:telas": "node scripts/e2e/shot.mjs http://localhost:8080 e2e-out",
-    "e2e:fluxo": "node scripts/e2e/flow.mjs http://localhost:8080 e2e-out"
+    "e2e:fluxo": "node scripts/e2e/flow.mjs http://localhost:8080 e2e-out",
+    "e2e:corpo": "node scripts/e2e/corpo.mjs http://localhost:8080 e2e-out"
   },
   "overrides": {
     "rolldown": "1.2.1"

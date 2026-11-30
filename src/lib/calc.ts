@@ -126,3 +126,20 @@ export function buildPlan(currentKg: number, targetKg: number, trainingDays: num
   const weeks = diff === 0 ? 12 : Math.min(52, Math.max(4, Math.ceil(Math.abs(diff) / rate)));
   return { diffKg: diff, weeks, workoutsPerWeek: trainingDays };
 }
+
+/** IMC = peso (kg) / altura (m)². Null sem altura ou peso. */
+export function bmi(weightKg: number, heightCm: number): number | null {
+  if (!weightKg || !heightCm) return null;
+  return Math.round((weightKg / (heightCm / 100) ** 2) * 10) / 10;
+}
+
+/** Faixas da OMS para adultos. */
+export function bmiClass(v: number | null): string {
+  if (v == null) return "—";
+  if (v < 18.5) return "Abaixo do peso";
+  if (v < 25) return "Peso normal";
+  if (v < 30) return "Sobrepeso";
+  if (v < 35) return "Obesidade grau I";
+  if (v < 40) return "Obesidade grau II";
+  return "Obesidade grau III";
+}
