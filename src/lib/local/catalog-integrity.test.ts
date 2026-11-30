@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildCatalog, buildLibrary } from "./catalog";
 import { resolveVisual, REVIEW_LOG } from "./exercise-media";
@@ -19,16 +20,21 @@ describe("integridade do catálogo de imagens", () => {
     expect(seeds.every((e) => e.id.startsWith("ex-"))).toBe(true);
   });
 
-  it("todos os 1.111 lib-* resolvem para o GIF CDN do mesmo índice", () => {
+  it("todos os 1.111 lib-* resolvem para o GIF local do mesmo índice", () => {
     for (const e of lib) {
       const v = resolveVisual(e.id, e.name);
       expect(v?.src).toBe(LIBRARY_MEDIA[Number(e.id.slice(4))]);
-      expect(v?.src).toMatch(/^\/__l5e\/assets-v1\/.+\/im_ex\d+\.gif$/);
+      expect(v?.src).toMatch(/^\/media\/library\/im_ex\d+\.gif$/);
+      expect(existsSync(`public${v?.src}`), v?.src).toBe(true);
     }
   });
 
   it("todos os 34 seeds têm imagem, inclusive os 8 que estavam sem", () => {
-    for (const e of seeds) expect(resolveVisual(e.id, e.name)?.src, e.id).toBeTruthy();
+    for (const e of seeds) {
+      const src = resolveVisual(e.id, e.name)?.src;
+      expect(src, e.id).toBeTruthy();
+      if (src?.startsWith("/media/")) expect(existsSync(`public${src}`), src).toBe(true);
+    }
     for (const id of MISSING_BEFORE) expect(resolveVisual(id)?.source).toBe("original");
   });
 
