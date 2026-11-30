@@ -89,3 +89,13 @@ export function weekSummary(sessions: WorkoutSession[], now = new Date()) {
 }
 
 export const formatClock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, sec) % 60).padStart(2, "0")}`;
+
+/** Duração estimada em minutos: ~40 s por série + descanso entre séries. */
+export const estimateMinutes = (exs: { targetSets: number; restSeconds: number }[]) =>
+  Math.max(5, Math.round(exs.reduce((t, e) => t + e.targetSets * 40 + Math.max(0, e.targetSets - 1) * e.restSeconds, 0) / 60 / 5) * 5);
+
+/** IDs das sessões da rotina concluídas nesta semana (segunda a domingo). */
+export function doneThisWeek(sessions: WorkoutSession[], now = new Date()): Set<string> {
+  const start = weekStart(now);
+  return new Set(sessions.filter((s) => s.status === "completed" && s.routineSessionId && new Date(s.startedAt) >= start).map((s) => s.routineSessionId!));
+}

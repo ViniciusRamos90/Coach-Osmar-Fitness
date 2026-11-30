@@ -27,10 +27,14 @@ await p.screenshot({ path: `${out}/flow-editor.png`, fullPage: true });
 await step("salvar rotina", async () => { await p.getByRole("button", { name: "Salvar no dispositivo" }).click(); await p.getByText("Treino A").first().waitFor(); });
 await p.screenshot({ path: `${out}/flow-rotinas.png`, fullPage: true });
 await step("ativar rotina (se preciso)", async () => { const a = p.getByRole("button", { name: "Ativar" }); if (await a.count()) await a.first().click(); });
-await step("Hoje mostra o treino e inicia", async () => {
+await step("Meu plano mostra o treino, abre a prévia e inicia", async () => {
   await p.goto(base + "/hoje", { waitUntil: "networkidle" });
   await p.screenshot({ path: `${out}/flow-hoje.png`, fullPage: true });
-  await p.getByRole("button", { name: /Iniciar|Começar/ }).first().click();
+  await p.getByRole("button", { name: "Ver treino" }).click();
+  await p.getByRole("dialog").getByText("Supino Reto (barra)").waitFor();
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: `${out}/flow-previa.png` });
+  await p.getByRole("button", { name: "Iniciar A" }).click();
   await p.waitForURL(/\/treino/);
 });
 await step("registrar série 1 com carga (bolinha de estado)", async () => {

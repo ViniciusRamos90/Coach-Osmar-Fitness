@@ -11,7 +11,7 @@ import { LoadingState, Logo } from "./common";
 import { Onboarding, goalLabel, useAnamnesis } from "./onboarding";
 
 const NAV = [
-  { to: "/hoje", label: "Hoje", icon: Dumbbell },
+  { to: "/hoje", label: "Plano", icon: Dumbbell },
   { to: "/atividades", label: "Atividades", icon: ListChecks },
   { to: "/rotinas", label: "Rotinas", icon: CalendarRange },
   { to: "/exercicios", label: "Exercícios", icon: Library },

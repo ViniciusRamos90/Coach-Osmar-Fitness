@@ -60,3 +60,16 @@ describe("execução estilo ficha (série a série)", () => {
     expect(repRange({ repMin: 10, repMax: 10 })).toBe("10");
   });
 });
+
+describe("meu plano", () => {
+  it("estima a duração e marca sessões feitas na semana", async () => {
+    const { estimateMinutes, doneThisWeek } = await import("./session");
+    expect(estimateMinutes([{ targetSets: 3, restSeconds: 90 }, { targetSets: 4, restSeconds: 60 }])).toBe(10);
+    expect(estimateMinutes([])).toBe(5);
+    const s = { ...startSession(routine(), 0, new Date().toISOString()), status: "completed" as const };
+    const old = { ...startSession(routine(), 1, "2020-01-01T10:00:00Z"), status: "completed" as const };
+    const set = doneThisWeek([s, old]);
+    expect(set.has("a")).toBe(true);
+    expect(set.has("b")).toBe(false);
+  });
+});
