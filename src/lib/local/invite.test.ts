@@ -16,6 +16,8 @@ describe("convite do aluno", () => {
     expect(m.body).toContain("Olá, Ana!");
     expect(m.body).toContain(m.link);
     expect(decodeURIComponent(m.whatsapp)).toContain(m.link);
+    expect(m.gmail.startsWith("https://mail.google.com/mail/?view=cm&fs=1&to=ana%40exemplo.com&su=")).toBe(true);
+    expect(decodeURIComponent(m.gmail)).toContain(m.link);
   });
   it("valida e-mail e nomeia o treino pelo primeiro nome", () => {
     expect(isEmail("ana@exemplo.com")).toBe(true);

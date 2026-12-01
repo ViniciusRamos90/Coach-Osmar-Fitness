@@ -1,6 +1,7 @@
 import type { Student } from "./models";
 
-// Convite do aluno. Nesta fase (sem servidor) o personal envia pelo próprio e-mail/WhatsApp;
+// Convite do aluno. Nesta fase (sem servidor) o app NÃO envia e-mail sozinho: abre o Gmail/e-mail/WhatsApp do
+// personal com a mensagem pronta e ele aperta Enviar. Só marcamos "enviado" quando o personal confirma.
 // o link abre /convite, que pré-preenche nome e e-mail e leva ao cadastro (questionário inicial).
 // Na fase com servidor, o link passa a levar um código único que libera o cadastro só para esse e-mail.
 
@@ -29,6 +30,8 @@ export function inviteMessage(origin: string, s: Pick<Student, "name" | "email">
     body,
     mailto: `mailto:${encodeURIComponent((s.email ?? "").trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
     whatsapp: `https://wa.me/?text=${encodeURIComponent(body)}`,
+    /** Abre o Gmail no navegador com destinatário, assunto e texto prontos (funciona sem programa de e-mail instalado). */
+    gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent((s.email ?? "").trim())}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
   };
 }
 
