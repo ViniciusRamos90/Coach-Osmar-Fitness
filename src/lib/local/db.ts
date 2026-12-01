@@ -35,8 +35,19 @@ async function ensureLibrary(db: LocalDB) {
     const have = new Set(await db.exercises.toCollection().primaryKeys());
     const missing = [...buildCatalog(), ...buildLibrary()].filter((e) => !have.has(e.id));
     if (missing.length) await db.exercises.bulkPut(missing);
+    await syncLibraryMuscles(db);
     await migrateLibraryMetadata(db);
   } catch (e) { console.error("Biblioteca de exercícios não carregada", e); }
+}
+
+/** Aplica correções de grupo muscular da biblioteca a quem já tinha os itens salvos (não toca favoritos). */
+async function syncLibraryMuscles(db: LocalDB) {
+  const want = new Map(buildLibrary().map((e) => [e.id, e.muscleGroups]));
+  const stale = (await db.exercises.where("id").startsWith("lib-").toArray()).filter((e) => {
+    const w = want.get(e.id);
+    return w && w.join() !== e.muscleGroups.join();
+  });
+  if (stale.length) await db.transaction("rw", db.exercises, async () => { for (const e of stale) await db.exercises.update(e.id, { muscleGroups: want.get(e.id)! }); });
 }
 
 /** Migração idempotente: só completa metadados ausentes nos lib-*; não toca favoritos, nomes ou imagens. */

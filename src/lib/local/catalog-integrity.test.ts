@@ -42,3 +42,16 @@ describe("integridade do catálogo de imagens", () => {
     for (const e of all) if (!REVIEW_LOG[e.id]) expect(resolveVisual(e.id)?.reviewStatus).toBe("pending");
   });
 });
+
+describe("grupos musculares da biblioteca", () => {
+  const lib = buildLibrary();
+  it("flexora e crucifixo inverso não aparecem como peito (palavra 'flexão' enganava a classificação)", () => {
+    const wrong = lib.filter((e) => /flexão de (pernas|dedos|punho|quadril)|flexão lateral|crucifixo inverso|joelho no peito|elevação lateral com braços flexionados/i.test(e.name) && e.muscleGroups.includes("peito"));
+    expect(wrong.map((e) => e.name)).toEqual([]);
+  });
+  it("mesa/cadeira flexora fica em posteriores", () => {
+    const curls = lib.filter((e) => /^flexão de pernas/i.test(e.name));
+    expect(curls.length).toBeGreaterThan(5);
+    for (const e of curls) expect(e.muscleGroups).toContain("posteriores");
+  });
+});
