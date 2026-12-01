@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ClipboardList, Database, Pencil, RotateCcw, Target } from "lucide-react";
+import { ArrowLeft, ChevronRight, ClipboardList, Database, Pencil, RotateCcw, Target } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -72,7 +72,7 @@ function Perfil() {
       <Panel>
         <SectionTitle>Preferências</SectionTitle>
         <ul className="space-y-2 text-sm text-muted-foreground">
-          <li>Tema: escuro</li>
+          <li>Tema: claro</li>
           <li>Unidades: kg e cm (padrão brasileiro)</li>
           <li>Semana: segunda a domingo</li>
           <li className="flex gap-2"><Database className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Dados salvos neste aparelho.</li>
@@ -81,6 +81,12 @@ function Perfil() {
           <Button variant="outline" onClick={() => setConfirmReset(true)}><RotateCcw className="size-4" /> Restaurar dados iniciais</Button>
         </div>
       </Panel>
+
+      <Link to="/admin" className="flex min-h-14 items-center gap-3 rounded-2xl bg-brand p-4 text-brand-foreground shadow-card hover:bg-brand/90">
+        <ClipboardList className="size-5" aria-hidden="true" />
+        <span className="flex-1"><span className="block font-semibold">Painel do personal</span><span className="text-xs text-brand-foreground/75">Alunos, montar e atribuir treinos</span></span>
+        <ChevronRight className="size-5" aria-hidden="true" />
+      </Link>
 
       <ProfileDialog open={editing} onOpenChange={setEditing} />
       <GoalDialog open={goalOpen} onOpenChange={setGoalOpen} current={p.goal} onSave={(goal) => { updateProfile({ goal }); toast.success("Alterações salvas."); }} />

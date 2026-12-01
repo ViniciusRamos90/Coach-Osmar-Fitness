@@ -12,22 +12,27 @@ const step = async (name, fn) => {
   try { await fn(); console.log("ok   " + name); }
   catch (e) { console.log("FAIL " + name + ": " + e.message.split("\n")[0]); await p.screenshot({ path: `${out}/fail.png` }); await b.close(); process.exit(1); }
 };
-await step("abrir Rotinas", async () => { await p.goto(base + "/rotinas", { waitUntil: "networkidle" }); await p.getByRole("button", { name: "Nova rotina" }).click(); });
-await step("nomear rotina", async () => { await p.getByPlaceholder("Ex.: Superior / Inferior").fill("Treino A"); });
-await step("adicionar 2 exercícios", async () => {
-  for (const q of ["Supino reto", "Rosca direta"]) {
-    await p.getByRole("button", { name: "Adicionar exercício do catálogo" }).click();
-    await p.getByPlaceholder("Buscar exercício…").fill(q);
-    await p.getByRole("dialog").locator("li button").first().click();
-    const back = p.getByRole("button", { name: "Voltar ao editor" });
-    if (await back.isVisible().catch(() => false)) await back.click();
-  }
+// O personal monta o treino no painel (celular) e atribui ao aluno deste aparelho, sem dias marcados (sequência A, B…).
+await step("personal cria o treino no painel", async () => {
+  await p.goto(base + "/admin/treinos", { waitUntil: "networkidle" });
+  await p.getByRole("button", { name: "Novo treino" }).first().click();
+  await p.getByLabel("Nome do treino", { exact: true }).fill("Plano Teste");
 });
-await p.screenshot({ path: `${out}/flow-editor.png`, fullPage: true });
-await step("salvar rotina", async () => { await p.getByRole("button", { name: "Salvar no dispositivo" }).click(); await p.getByText("Treino A").first().waitFor(); });
-await p.screenshot({ path: `${out}/flow-rotinas.png`, fullPage: true });
-await step("ativar rotina (se preciso)", async () => { const a = p.getByRole("button", { name: "Ativar" }); if (await a.count()) await a.first().click(); });
-await step("Meu plano mostra o treino, abre a prévia e inicia", async () => {
+await step("adicionar 2 exercícios", async () => {
+  await p.getByRole("button", { name: "Adicionar exercício" }).click();
+  for (const q of ["Supino reto", "Rosca direta"]) {
+    await p.getByRole("dialog").getByLabel("Buscar exercício na biblioteca").fill(q);
+    await p.getByRole("dialog").locator("li button").first().click();
+  }
+  await p.keyboard.press("Escape");
+  await p.screenshot({ path: `${out}/flow-editor.png`, fullPage: true });
+});
+await step("atribuir ao aluno", async () => {
+  await p.getByLabel("Aluno").selectOption("local");
+  await p.getByText("O aluno já vê este treino no app.").waitFor();
+  await p.getByRole("status").filter({ hasText: "Salvo" }).first().waitFor();
+});
+await step("Meu Treino mostra o treino, abre a prévia e inicia", async () => {
   await p.goto(base + "/hoje", { waitUntil: "networkidle" });
   await p.screenshot({ path: `${out}/flow-hoje.png`, fullPage: true });
   await p.getByRole("button", { name: "Ver treino" }).click();
@@ -76,7 +81,7 @@ await p.waitForTimeout(800);
 await p.screenshot({ path: `${out}/flow-fim.png`, fullPage: true });
 await step("Atividades mostra o treino concluído com as séries", async () => {
   await p.goto(base + "/atividades", { waitUntil: "networkidle" });
-  await p.getByRole("button", { name: /Treino A · Sessão A/ }).first().click();
+  await p.getByRole("button", { name: /Plano Teste · Treino A/ }).first().click();
   const d = p.getByRole("dialog");
   await d.getByText("Supino Reto (barra)").waitFor();
   await d.getByText(/40 kg/).first().waitFor();

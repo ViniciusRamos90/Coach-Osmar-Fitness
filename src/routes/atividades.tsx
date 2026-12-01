@@ -101,7 +101,7 @@ function Atividades() {
       {shown.length === 0 ? (
         all.length === 0 ? (
           <EmptyState icon={Dumbbell} title="Nenhuma atividade ainda" description="Os treinos que você concluir no app aparecem aqui. Você também pode registrar outras atividades, como corrida ou futebol."
-            action={<Button asChild><Link to="/hoje">Ir para o plano</Link></Button>} />
+            action={<Button asChild><Link to="/hoje">Ir para Meu Treino</Link></Button>} />
         ) : (
           <EmptyState icon={Dumbbell} title="Nada neste período" description="Escolha um período maior ou outro tipo de atividade." action={<Button variant="outline" onClick={() => { setDays(null); setKind("todos"); }}>Ver tudo</Button>} />
         )

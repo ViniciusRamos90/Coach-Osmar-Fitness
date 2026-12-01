@@ -1,0 +1,57 @@
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { ClipboardList, Smartphone, Users } from "lucide-react";
+import { Logo } from "@/components/common";
+
+// Painel do personal: computador primeiro (menu lateral), também usável no celular (abas no topo).
+export const Route = createFileRoute("/admin")({
+  head: () => ({ meta: [{ title: "Painel do personal — Coach Osmar" }, { name: "robots", content: "noindex" }] }),
+  component: AdminShell,
+});
+
+const NAV = [
+  { to: "/admin", label: "Alunos", icon: Users, exact: true },
+  { to: "/admin/treinos", label: "Treinos", icon: ClipboardList, exact: false },
+] as const;
+
+function AdminShell() {
+  return (
+    <div className="min-h-screen bg-background md:flex">
+      <aside className="hidden w-60 shrink-0 flex-col bg-brand text-brand-foreground md:flex">
+        <div className="p-4">
+          <Link to="/admin" className="inline-block rounded-lg bg-white px-2 py-1"><Logo className="h-9" /></Link>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-brand-foreground/70">Painel do personal</p>
+        </div>
+        <nav aria-label="Painel do personal" className="flex-1 space-y-1 px-2">
+          {NAV.map(({ to, label, icon: Icon, exact }) => (
+            <Link key={to} to={to} activeOptions={{ exact }}
+              className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-brand-foreground/80 hover:bg-white/10 hover:text-brand-foreground data-[status=active]:bg-white data-[status=active]:text-brand">
+              <Icon className="size-4" /> {label}
+            </Link>
+          ))}
+        </nav>
+        <Link to="/hoje" className="m-2 flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-brand-foreground/80 hover:bg-white/10 hover:text-brand-foreground">
+          <Smartphone className="size-4" /> Ver app do aluno
+        </Link>
+      </aside>
+
+      <header className="sticky top-0 z-30 bg-brand text-brand-foreground shadow-md md:hidden">
+        <div className="flex h-14 items-center justify-between gap-3 px-4">
+          <Link to="/admin" className="rounded-lg bg-white px-2 py-1"><Logo className="h-8" /></Link>
+          <Link to="/hoje" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-brand-foreground/85"><Smartphone className="size-4" /> App do aluno</Link>
+        </div>
+        <nav aria-label="Painel do personal" className="grid grid-cols-2 px-2">
+          {NAV.map(({ to, label, icon: Icon, exact }) => (
+            <Link key={to} to={to} activeOptions={{ exact }}
+              className="flex min-h-11 items-center justify-center gap-2 border-b-2 border-transparent text-sm font-medium text-brand-foreground/75 data-[status=active]:border-white data-[status=active]:text-brand-foreground">
+              <Icon className="size-4" /> {label}
+            </Link>
+          ))}
+        </nav>
+      </header>
+
+      <main className="min-w-0 flex-1 px-4 pb-16 pt-5 md:px-8 md:pt-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

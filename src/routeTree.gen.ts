@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AtividadesRouteImport } from './routes/atividades'
 import { Route as CorpoRouteImport } from './routes/corpo'
 import { Route as ExerciciosRouteImport } from './routes/exercicios'
@@ -17,12 +18,19 @@ import { Route as HojeRouteImport } from './routes/hoje'
 import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as PlanoIaRouteImport } from './routes/plano-ia'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as RotinasRouteImport } from './routes/rotinas'
 import { Route as TreinoRouteImport } from './routes/treino'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminTreinosIndexRouteImport } from './routes/admin.treinos.index'
+import { Route as AdminTreinosIdRouteImport } from './routes/admin.treinos.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AtividadesRoute = AtividadesRouteImport.update({
@@ -60,19 +68,30 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RotinasRoute = RotinasRouteImport.update({
-  id: '/rotinas',
-  path: '/rotinas',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TreinoRoute = TreinoRouteImport.update({
   id: '/treino',
   path: '/treino',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTreinosIndexRoute = AdminTreinosIndexRouteImport.update({
+  id: '/treinos/',
+  path: '/treinos/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTreinosIdRoute = AdminTreinosIdRouteImport.update({
+  id: '/treinos/$id',
+  path: '/treinos/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/atividades': typeof AtividadesRoute
   '/corpo': typeof CorpoRoute
   '/exercicios': typeof ExerciciosRoute
@@ -80,8 +99,10 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof PerfilRoute
   '/plano-ia': typeof PlanoIaRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/rotinas': typeof RotinasRoute
   '/treino': typeof TreinoRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/treinos/$id': typeof AdminTreinosIdRoute
+  '/admin/treinos/': typeof AdminTreinosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -92,12 +113,15 @@ export interface FileRoutesByTo {
   '/perfil': typeof PerfilRoute
   '/plano-ia': typeof PlanoIaRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/rotinas': typeof RotinasRoute
   '/treino': typeof TreinoRoute
+  '/admin': typeof AdminIndexRoute
+  '/admin/treinos/$id': typeof AdminTreinosIdRoute
+  '/admin/treinos': typeof AdminTreinosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/atividades': typeof AtividadesRoute
   '/corpo': typeof CorpoRoute
   '/exercicios': typeof ExerciciosRoute
@@ -105,13 +129,16 @@ export interface FileRoutesById {
   '/perfil': typeof PerfilRoute
   '/plano-ia': typeof PlanoIaRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/rotinas': typeof RotinasRoute
   '/treino': typeof TreinoRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/treinos/$id': typeof AdminTreinosIdRoute
+  '/admin/treinos/': typeof AdminTreinosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/atividades'
     | '/corpo'
     | '/exercicios'
@@ -119,8 +146,10 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/plano-ia'
     | '/reset-password'
-    | '/rotinas'
     | '/treino'
+    | '/admin/'
+    | '/admin/treinos/$id'
+    | '/admin/treinos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -131,11 +160,14 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/plano-ia'
     | '/reset-password'
-    | '/rotinas'
     | '/treino'
+    | '/admin'
+    | '/admin/treinos/$id'
+    | '/admin/treinos'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/atividades'
     | '/corpo'
     | '/exercicios'
@@ -143,12 +175,15 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/plano-ia'
     | '/reset-password'
-    | '/rotinas'
     | '/treino'
+    | '/admin/'
+    | '/admin/treinos/$id'
+    | '/admin/treinos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AtividadesRoute: typeof AtividadesRoute
   CorpoRoute: typeof CorpoRoute
   ExerciciosRoute: typeof ExerciciosRoute
@@ -156,7 +191,6 @@ export interface RootRouteChildren {
   PerfilRoute: typeof PerfilRoute
   PlanoIaRoute: typeof PlanoIaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  RotinasRoute: typeof RotinasRoute
   TreinoRoute: typeof TreinoRoute
 }
 
@@ -167,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/atividades': {
@@ -218,13 +259,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/rotinas': {
-      id: '/rotinas'
-      path: '/rotinas'
-      fullPath: '/rotinas'
-      preLoaderRoute: typeof RotinasRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/treino': {
       id: '/treino'
       path: '/treino'
@@ -232,11 +266,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TreinoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/treinos/': {
+      id: '/admin/treinos/'
+      path: '/treinos'
+      fullPath: '/admin/treinos/'
+      preLoaderRoute: typeof AdminTreinosIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/treinos/$id': {
+      id: '/admin/treinos/$id'
+      path: '/treinos/$id'
+      fullPath: '/admin/treinos/$id'
+      preLoaderRoute: typeof AdminTreinosIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
+interface AdminRouteChildren {
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminTreinosIdRoute: typeof AdminTreinosIdRoute
+  AdminTreinosIndexRoute: typeof AdminTreinosIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminIndexRoute: AdminIndexRoute,
+  AdminTreinosIdRoute: AdminTreinosIdRoute,
+  AdminTreinosIndexRoute: AdminTreinosIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   AtividadesRoute: AtividadesRoute,
   CorpoRoute: CorpoRoute,
   ExerciciosRoute: ExerciciosRoute,
@@ -244,7 +314,6 @@ const rootRouteChildren: RootRouteChildren = {
   PerfilRoute: PerfilRoute,
   PlanoIaRoute: PlanoIaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  RotinasRoute: RotinasRoute,
   TreinoRoute: TreinoRoute,
 }
 export const routeTree = rootRouteImport

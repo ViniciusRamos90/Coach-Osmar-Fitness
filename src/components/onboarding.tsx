@@ -446,7 +446,7 @@ export function Onboarding({ onDone }: { onDone: (a: Anamnesis) => void }) {
         {touched && errors[step] && <p role="alert" className="mt-3 text-sm text-destructive">{errors[step]}</p>}
         {!hideChrome && !autoAdvance && (
           <Button size="lg" className="mt-8 h-14 w-full rounded-2xl text-base" onClick={step === "commit" ? finish : tryNext}>
-            {step === "commit" ? "Sim, eu me comprometo" : step === "plan" ? "Começar meu plano" : "Continuar"}
+            {step === "commit" ? "Sim, eu me comprometo" : step === "plan" ? "Começar meu treino" : "Continuar"}
           </Button>
         )}
       </div>

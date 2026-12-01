@@ -5,7 +5,7 @@
 > pushed branches in a working state. Reply to the user in Portuguese (pt-BR).
 
 ## Product rules
-- 100% mobile-first. The current app is the student view; the coach panel (`/admin`, to do) is desktop-first but must also work on a phone. Context and decisions: `docs/contexto.md`.
+- 100% mobile-first. The current app is the student view; the coach panel (`/admin`) is desktop-first but must also work on a phone. Context and decisions: `docs/contexto.md`.
 - Frontend/design phase: no login and no server. Billing/financeiro is out of scope until a future build.
 
 ## Project rules
@@ -15,7 +15,8 @@
 - tsconfig has `exactOptionalPropertyTypes` and `noPropertyAccessFromIndexSignature` off to keep form/state code simple.
 - The AI plan (`/plano-ia`, `training-plan.*.ts`) depends on the Lovable AI Gateway and is hidden from navigation until the backend phase; keep AI calls server-side in `*.server.ts` behind `*.functions.ts` when it returns.
 - Onboarding answers are kept in browser storage (`src/components/onboarding.tsx`) under `LOCAL_USER_ID`; move to the database when the backend phase starts.
-- Fase 1 local data (routines, catalog, sessions, prefs) lives in IndexedDB via Dexie in `src/lib/local/`; pure logic in `routines.ts` is unit-tested — offline-first, no account needed.
+- The coach builds plans in `/admin` (no student-side routine editor): a plan is a `Routine` with sessions A/B/C, per-session `weekdays` (0 = Monday) and rest from `REST_OPTIONS` (30/60/90/120 s). "Meu Treino" shows `studentPlan()` — the active routine whose `studentId` is the device student (`LOCAL_STUDENT_ID`; legacy routines without it count as theirs) — and `todayPlan()` picks the session by weekday, falling back to A→B→C rotation when no days are set.
+- Fase 1 local data (routines, catalog, sessions, prefs, students) lives in IndexedDB via Dexie in `src/lib/local/`; pure logic in `routines.ts` is unit-tested — offline-first, no account needed.
 - The licensed exercise library (1,111 items, ids lib-NNNN) is generated into `src/lib/local/library-data.ts`/`library-media.ts` from the user JSON; GIFs are CDN asset pointers in `src/assets/library/`, and missing items are added to IndexedDB on open so favorites survive.
 - Image resolution for exercises goes through `resolveVisual` in `src/lib/local/exercise-media.ts` (manifest keyed by exercise id, review status defaults to pending) — one place to change images.
 - Tooling: use `bun` (`bun run dev`, `bun run test`); `npx` resolves the wrong binaries here.

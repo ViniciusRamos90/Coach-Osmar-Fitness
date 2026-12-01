@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, ChevronRight, CircleCheck, Clock, Dumbbell, Layers, Play, Repeat, RotateCcw, Timer, Zap } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleCheck, Clock, Coffee, Dumbbell, Layers, Play, Repeat, RotateCcw, Timer, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, EmptyState, LoadingState, Panel, SectionTitle } from "@/components/common";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { sessionRepo, useActiveSession, useExercises, useRoutines, useSessions } from "@/lib/local/db";
-import { doneThisWeek, estimateMinutes, nextSession, repRange, startSession, weekSummary } from "@/lib/local/session";
+import { doneThisWeek, estimateMinutes, repRange, startSession, todayPlan, weekLetters, weekSummary } from "@/lib/local/session";
 import { MUSCLE_LABEL, newId, type Routine } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/hoje")({
   head: () => ({
     meta: [
-      { title: "Meu plano — Coach Osmar" },
+      { title: "Meu Treino — Coach Osmar" },
       { name: "description", content: "Seu plano de treino, o treino de hoje e a semana em andamento." },
-      { property: "og:title", content: "Meu plano — Coach Osmar" },
+      { property: "og:title", content: "Meu Treino — Coach Osmar" },
       { property: "og:description", content: "Seu plano de treino e a semana em andamento." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -36,8 +36,9 @@ function MeuPlano() {
   const [viewing, setViewing] = useState<{ routine: Routine; index: number } | null>(null);
   if (!routines || !sessions || active === undefined) return <LoadingState />;
 
-  const next = nextSession(routines, sessions);
+  const next = todayPlan(routines, sessions);
   const plan = next?.routine;
+  const letters = weekLetters(plan ?? null);
   const week = weekSummary(sessions);
   const doneSet = doneThisWeek(sessions);
   const today = new Date().toDateString();
@@ -49,8 +50,8 @@ function MeuPlano() {
     <div className="space-y-5 page-enter">
       <div>
         <p className="text-sm text-muted-foreground">{todayLabel()}</p>
-        <h1 className="text-2xl font-bold tracking-tight">Meu plano</h1>
-        {plan && <p className="text-sm text-muted-foreground">{plan.name} · {plural(plan.sessions.filter((s) => s.exercises.length).length, "treino", "treinos")}</p>}
+        <h1 className="text-2xl font-bold tracking-tight">Meu Treino</h1>
+        {plan && <p className="text-sm text-muted-foreground">{plan.name} · {plural(plan.sessions.filter((s) => s.exercises.length).length, "treino", "treinos")} · montado pelo seu personal</p>}
       </div>
 
       <ul className="grid grid-cols-7 gap-1.5" aria-label="Semana atual">
@@ -60,6 +61,7 @@ function MeuPlano() {
             <li key={i} className={cn("flex flex-col items-center gap-1 rounded-xl py-2 text-xs shadow-card", isToday ? "bg-brand text-brand-foreground" : "bg-card")}>
               <span className={isToday ? "font-semibold" : "text-muted-foreground"}>{DAY[i]}</span>
               <span className="text-base font-semibold">{d.date.getDate()}</span>
+              {letters[i] && <span className={cn("text-[10px] font-bold", isToday ? "text-white" : "text-brand")} aria-label={`Treino ${letters[i]}`}>{letters[i]}</span>}
               <span className={cn("size-1.5 rounded-full", d.trained ? (isToday ? "bg-white" : "bg-success") : isToday ? "bg-white/30" : "bg-border")} aria-label={d.trained ? "Treinou" : "Sem treino"} />
             </li>
           );
@@ -73,6 +75,15 @@ function MeuPlano() {
           <p className="text-sm text-brand-foreground/80">{active.setLogs.filter((l) => l.status === "done").length} séries registradas</p>
           <Button size="lg" className="mt-4 min-h-12 w-full bg-white text-brand hover:bg-white/90" asChild><Link to="/treino"><RotateCcw className="size-4" /> Continuar treino</Link></Button>
         </section>
+      ) : next?.kind === "rest" ? (
+        <section className="rounded-2xl bg-card p-4 shadow-card">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Coffee className="size-4" /> Hoje é dia de descanso</p>
+          <p className="mt-2 text-sm">Próximo treino: <strong>{letter(next.index)} · {next.routine.sessions[next.index]!.name}</strong> {next.inDays === 1 ? "amanhã" : `em ${next.inDays} dias`}.</p>
+          <div className="mt-4 flex gap-2">
+            <Button variant="outline" className="min-h-12 flex-1" onClick={() => setViewing(next)}>Ver treino</Button>
+            <Button className="min-h-12 flex-1 bg-brand hover:bg-brand/90" onClick={() => void begin(startSession(next.routine, next.index))}><Play className="size-4 fill-current" /> Treinar mesmo assim</Button>
+          </div>
+        </section>
       ) : next ? (
         <section className="rounded-2xl bg-brand p-4 text-brand-foreground shadow-card">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-foreground/70">Treino de hoje</p>
@@ -80,7 +91,7 @@ function MeuPlano() {
             <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-xl font-bold text-brand">{letter(next.index)}</span>
             <div className="min-w-0">
               <h2 className="truncate text-xl font-bold">{next.routine.sessions[next.index]!.name}</h2>
-              <p className="text-sm text-brand-foreground/80">{next.routine.sessions[next.index]!.exercises.length} exercícios · ~{estimateMinutes(next.routine.sessions[next.index]!.exercises)} min</p>
+              <p className="text-sm text-brand-foreground/80">{plural(next.routine.sessions[next.index]!.exercises.length, "exercício", "exercícios")} · ~{estimateMinutes(next.routine.sessions[next.index]!.exercises)} min</p>
             </div>
           </div>
           <div className="mt-4 flex gap-2">
@@ -89,7 +100,7 @@ function MeuPlano() {
           </div>
         </section>
       ) : (
-        <EmptyState icon={Dumbbell} title="Nenhum plano ativo" description="Quando seu personal montar seu plano, ele aparece aqui. Por enquanto, crie uma rotina." action={<Button asChild><Link to="/rotinas">Criar rotina</Link></Button>} />
+        <EmptyState icon={Dumbbell} title="Seu treino ainda não chegou" description="Quando seu personal montar e atribuir seu treino, ele aparece aqui com os dias da semana." action={<Button variant="outline" asChild><Link to="/admin">Abrir painel do personal</Link></Button>} />
       )}
 
       {plan && (
@@ -103,8 +114,9 @@ function MeuPlano() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{s.name}</span>
                     <span className="flex gap-3 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1"><Dumbbell className="size-3.5" />{s.exercises.length} exercícios</span>
+                      <span className="inline-flex items-center gap-1"><Dumbbell className="size-3.5" />{plural(s.exercises.length, "exercício", "exercícios")}</span>
                       <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />~{estimateMinutes(s.exercises)} min</span>
+                      {s.weekdays?.length ? <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" />{s.weekdays.map((d) => DAY[d]).join(", ")}</span> : null}
                     </span>
                   </span>
                   {doneSet.has(s.id) ? <CircleCheck className="size-6 shrink-0 fill-success text-white" aria-label="Feito nesta semana" /> : <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -143,7 +155,7 @@ function WorkoutPreview({ viewing, disabled, onClose, onStart }: { viewing: { ro
       <DialogContent className="max-h-[92vh] overflow-y-auto bg-background p-4">
         <DialogHeader className="text-left">
           <DialogTitle>{viewing && `${letter(viewing.index)} · ${s?.name}`}</DialogTitle>
-          <DialogDescription>{s && `${s.exercises.length} exercícios · ~${estimateMinutes(s.exercises)} min`}</DialogDescription>
+          <DialogDescription>{s && `${plural(s.exercises.length, "exercício", "exercícios")} · ~${estimateMinutes(s.exercises)} min`}</DialogDescription>
         </DialogHeader>
         <ul className="space-y-2">
           {s && [...s.exercises].sort((a, b) => a.order - b.order).map((e) => {

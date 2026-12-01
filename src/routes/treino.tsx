@@ -50,7 +50,7 @@ function LiveWorkout() {
   }, [rest, restLeft]);
 
   if (session === undefined || !exercises || !prefs) return <LoadingState />;
-  if (!session) return <EmptyState icon={Timer} title="Nenhum treino em andamento" description="Comece um treino pela tela Hoje." action={<Button asChild><Link to="/hoje">Ir para Hoje</Link></Button>} />;
+  if (!session) return <EmptyState icon={Timer} title="Nenhum treino em andamento" description="Comece um treino pela tela Meu Treino." action={<Button asChild><Link to="/hoje">Ir para Meu Treino</Link></Button>} />;
 
   const unit = prefs.loadUnit;
   const byId = new Map(exercises.map((e) => [e.id, e]));
@@ -69,7 +69,7 @@ function LiveWorkout() {
     <div className="-mx-4 -mt-6 pb-28 page-enter">
       <div className="flex items-center gap-2 bg-brand px-2 pb-4 pt-2 text-brand-foreground">
         <Button variant="ghost" size="icon" className="size-11 text-brand-foreground hover:bg-white/10 hover:text-brand-foreground" asChild>
-          <Link to="/hoje" aria-label="Voltar para Hoje"><ArrowLeft className="size-5" /></Link>
+          <Link to="/hoje" aria-label="Voltar para Meu Treino"><ArrowLeft className="size-5" /></Link>
         </Button>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold">{session.name}</h1>

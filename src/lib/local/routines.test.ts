@@ -44,3 +44,19 @@ describe("rotinas locais", () => {
     expect(sortRoutines([a, c, b]).map((r) => r.status)).toEqual(["active", "draft", "archived"]);
   });
 });
+
+describe("painel do personal", () => {
+  it("cria treinos A/B, marca dias sem repetir e descreve o plano", async () => {
+    const { createPlan, addSession, toggleWeekday, planDaysLabel } = await import("./routines");
+    let r = addSession(createPlan("Força", 0));
+    expect(r.sessions.map((s) => s.name)).toEqual(["Treino A", "Treino B"]);
+    expect(planDaysLabel(r)).toBe("2 treinos · sem dias definidos");
+    r = toggleWeekday(r, 0, 0);
+    r = toggleWeekday(r, 0, 3);
+    r = toggleWeekday(r, 1, 3); // quinta passa do A para o B
+    expect(r.sessions[0]!.weekdays).toEqual([0]);
+    expect(planDaysLabel(r)).toBe("A: Seg · B: Qui");
+    r = toggleWeekday(r, 0, 0);
+    expect(r.sessions[0]!.weekdays).toEqual([]);
+  });
+});

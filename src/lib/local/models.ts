@@ -44,6 +44,8 @@ export interface RoutineSession {
   id: string;
   name: string;
   exercises: RoutineExercise[];
+  /** Dias da semana definidos pelo personal (0 = segunda … 6 = domingo). Vazio = segue a sequência A, B, C. */
+  weekdays?: number[];
 }
 
 export interface Routine {
@@ -54,7 +56,26 @@ export interface Routine {
   createdAt: string;
   updatedAt: string;
   sessions: RoutineSession[];
+  /** Aluno a quem o personal atribuiu o treino (LOCAL_STUDENT_ID = quem usa este aparelho). */
+  studentId?: string;
 }
+
+/** Aluno cadastrado pelo personal. Na fase sem servidor, tudo fica neste aparelho. */
+export interface Student {
+  id: string;
+  name: string;
+  goal?: string;
+  phone?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export const LOCAL_STUDENT_ID = "local";
+/** Opções de descanso entre séries oferecidas ao personal. */
+export const REST_OPTIONS = [30, 60, 90, 120] as const;
+export const WEEKDAY_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as const;
+/** 0 = segunda … 6 = domingo (semana começa na segunda, como no resto do app). */
+export const weekdayIndex = (d: Date) => (d.getDay() + 6) % 7;
 
 export interface SetLog {
   id: string;

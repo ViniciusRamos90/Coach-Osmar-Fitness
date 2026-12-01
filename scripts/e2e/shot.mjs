@@ -4,7 +4,7 @@ import fs from "node:fs";
 
 const [base, out, ...only] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
-const ROUTES = only.length ? only : ["onboarding", "/hoje", "/atividades", "/rotinas", "/exercicios", "/corpo", "/perfil", "/treino"];
+const ROUTES = only.length ? only : ["onboarding", "/hoje", "/atividades", "/exercicios", "/corpo", "/perfil", "/treino", "/admin", "/admin/treinos"];
 
 const anamnesis = {
   goal: "ganhar", challenge: "resultados", focus: "equilibrado", experience: "intermediario", gym: "academia", cardio: true,

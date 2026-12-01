@@ -78,3 +78,22 @@ describe("meu plano", () => {
     expect(set.has("b")).toBe(false);
   });
 });
+
+describe("dias da semana definidos pelo personal", () => {
+  it("mostra o treino do dia, descanso e próximo treino", async () => {
+    const { todayPlan, weekLetters, studentPlan } = await import("./session");
+    const r = { ...routine(), status: "active" as const };
+    r.sessions[0]!.weekdays = [0, 3]; // A: seg e qui
+    r.sessions[1]!.weekdays = [2]; // B: qua
+    const monday = new Date(2026, 10, 30, 9); // 30/11/2026 é segunda
+    expect(todayPlan([r], [], monday)).toMatchObject({ kind: "today", index: 0 });
+    const tuesday = new Date(2026, 11, 1, 9);
+    expect(todayPlan([r], [], tuesday)).toMatchObject({ kind: "rest", index: 1, inDays: 1 });
+    expect(weekLetters(r)).toEqual(["A", null, "B", "A", null, null, null]);
+    expect(studentPlan([{ ...r, studentId: "outro" }])).toBeNull(); // treino de outro aluno não aparece aqui
+  });
+  it("sem dias marcados segue a sequência A, B", async () => {
+    const { todayPlan } = await import("./session");
+    expect(todayPlan([{ ...routine(), status: "active" }], [])).toMatchObject({ kind: "sequence", index: 0 });
+  });
+});

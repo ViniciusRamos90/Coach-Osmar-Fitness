@@ -54,3 +54,35 @@ export function sortRoutines(list: Routine[]): Routine[] {
 }
 
 export const exerciseCount = (r: Routine) => r.sessions.reduce((n, s) => n + s.exercises.length, 0);
+
+// ---- Painel do personal ----
+const letterOf = (i: number) => String.fromCharCode(65 + i);
+
+/** Novo treino do painel: já começa com o "Treino A" vazio. */
+export function createPlan(name: string, order: number, now = new Date().toISOString()): Routine {
+  return { ...createRoutine(name, order, now), sessions: [{ id: newId(), name: "Treino A", exercises: [], weekdays: [] }] };
+}
+
+/** Acrescenta o próximo treino da sequência (B, C, …). */
+export function addSession(r: Routine): Routine {
+  return { ...r, sessions: [...r.sessions, { id: newId(), name: `Treino ${letterOf(r.sessions.length)}`, exercises: [], weekdays: [] }] };
+}
+
+/** Marca/desmarca um dia para um treino. Um dia só pode ter um treino: tira o dia dos outros. */
+export function toggleWeekday(r: Routine, sessionIndex: number, wd: number): Routine {
+  const has = r.sessions[sessionIndex]?.weekdays?.includes(wd);
+  return {
+    ...r,
+    sessions: r.sessions.map((s, i) => {
+      const days = (s.weekdays ?? []).filter((d) => d !== wd);
+      return { ...s, weekdays: i === sessionIndex && !has ? [...days, wd].sort((a, b) => a - b) : days };
+    }),
+  };
+}
+
+const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+/** "A: Seg, Qui · B: Qua" — ou a quantidade de treinos quando não há dias marcados. */
+export function planDaysLabel(r: Routine): string {
+  const parts = r.sessions.map((s, i) => (s.weekdays?.length ? `${letterOf(i)}: ${s.weekdays.map((d) => DAYS[d]).join(", ")}` : null)).filter(Boolean);
+  return parts.length ? parts.join(" · ") : `${r.sessions.length} treino${r.sessions.length === 1 ? "" : "s"} · sem dias definidos`;
+}

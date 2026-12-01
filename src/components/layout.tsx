@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Activity, CalendarRange, Dumbbell, Library, ListChecks, Search } from "lucide-react";
+import { Activity, Dumbbell, Library, ListChecks, Search } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
@@ -11,9 +11,8 @@ import { LoadingState, Logo } from "./common";
 import { Onboarding, goalLabel, useAnamnesis } from "./onboarding";
 
 const NAV = [
-  { to: "/hoje", label: "Plano", icon: Dumbbell },
+  { to: "/hoje", label: "Meu Treino", icon: Dumbbell },
   { to: "/atividades", label: "Atividades", icon: ListChecks },
-  { to: "/rotinas", label: "Rotinas", icon: CalendarRange },
   { to: "/exercicios", label: "Exercícios", icon: Library },
   { to: "/corpo", label: "Corpo", icon: Activity },
 ] as const;
@@ -53,7 +52,7 @@ function AppHeader({ onSearch }: { onSearch: () => void }) {
 function BottomNavigation() {
   return (
     <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgb(19_18_88/0.15)]">
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
+      <ul className="mx-auto grid max-w-xl grid-cols-4">
         {NAV.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <Link
@@ -92,7 +91,7 @@ function QuickSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
           <CommandItem onSelect={() => go(() => openForm({ kind: "measurement" }))}>Registrar medidas</CommandItem>
         </CommandGroup>
         <CommandGroup heading="Páginas">
-          {[...NAV, { to: "/perfil" as const, label: "Meu perfil" }].map((n) => (
+          {[...NAV, { to: "/perfil" as const, label: "Meu perfil" }, { to: "/admin" as const, label: "Painel do personal" }].map((n) => (
             <CommandItem key={n.to} onSelect={() => go(() => navigate({ to: n.to }))}>{n.label}</CommandItem>
           ))}
         </CommandGroup>
@@ -139,6 +138,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
   }, []);
 
   if (pathname === "/reset-password") return <>{children}</>;
+  // Painel do personal tem layout próprio e não passa pelo questionário do aluno.
+  if (pathname.startsWith("/admin")) return <>{children}</>;
   if (!hydrated) return <LoadingState />;
   if (anamnesis === undefined) return <LoadingState />;
   if (anamnesis === null) return <Onboarding onDone={save} />;

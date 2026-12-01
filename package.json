@@ -15,7 +15,8 @@
     "e2e:telas": "node scripts/e2e/shot.mjs http://localhost:8080 e2e-out",
     "e2e:fluxo": "node scripts/e2e/flow.mjs http://localhost:8080 e2e-out",
     "e2e:corpo": "node scripts/e2e/corpo.mjs http://localhost:8080 e2e-out",
-    "e2e:exercicios": "node scripts/e2e/exercicios.mjs http://localhost:8080 e2e-out"
+    "e2e:exercicios": "node scripts/e2e/exercicios.mjs http://localhost:8080 e2e-out",
+    "e2e:painel": "node scripts/e2e/admin.mjs http://localhost:8080 e2e-out"
   },
   "overrides": {
     "rolldown": "1.2.1"

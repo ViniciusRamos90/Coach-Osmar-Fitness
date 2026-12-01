@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { buildCatalog, buildLibrary } from "./catalog";
 import { resolveVisual } from "./exercise-media";
 import { pendingMigrations, type ExerciseMetadata } from "./metadata";
-import type { Exercise, Routine, UserPreferences, WorkoutSession } from "./models";
+import { LOCAL_STUDENT_ID, type Exercise, type Routine, type Student, type UserPreferences, type WorkoutSession } from "./models";
 
 // IndexedDB é a fonte local de verdade da Fase 1. Interfaces simples para futura sincronização.
 class LocalDB extends Dexie {
@@ -12,9 +12,12 @@ class LocalDB extends Dexie {
   routines!: Table<Routine, string>;
   sessions!: Table<WorkoutSession, string>;
   prefs!: Table<UserPreferences, string>;
+  students!: Table<Student, string>;
   constructor() {
     super("treino-local");
     this.version(1).stores({ exercises: "id, name", routines: "id, status, order", sessions: "id, status, startedAt", prefs: "id" });
+    // v2: alunos cadastrados pelo personal (painel /admin). O aluno deste aparelho é criado na primeira abertura.
+    this.version(2).stores({ students: "id, name" });
     this.on("populate", (tx) => { void tx.table("exercises").bulkAdd(buildCatalog()); });
   }
 }
@@ -36,6 +39,7 @@ async function ensureLibrary(db: LocalDB) {
     const missing = [...buildCatalog(), ...buildLibrary()].filter((e) => !have.has(e.id));
     if (missing.length) await db.exercises.bulkPut(missing);
     await syncLibraryMuscles(db);
+    if (!(await db.students.get(LOCAL_STUDENT_ID))) await db.students.put({ id: LOCAL_STUDENT_ID, name: "Aluno deste aparelho", createdAt: new Date().toISOString() });
     await migrateLibraryMetadata(db);
   } catch (e) { console.error("Biblioteca de exercícios não carregada", e); }
 }
@@ -79,10 +83,34 @@ export const metadataRepo = {
 };
 
 export const routineRepo = {
-  save: (r: Routine, msg = "Rotina salva") => safeWrite(() => localDB().routines.put({ ...r, updatedAt: new Date().toISOString() }), msg),
-  remove: (id: string) => safeWrite(() => localDB().routines.delete(id), "Rotina excluída"),
+  save: (r: Routine, msg = "Treino salvo") => safeWrite(() => localDB().routines.put({ ...r, updatedAt: new Date().toISOString() }), msg),
+  remove: (id: string) => safeWrite(() => localDB().routines.delete(id), "Treino excluído"),
   saveMany: (list: Routine[]) => safeWrite(() => localDB().routines.bulkPut(list)),
+  /** Grava só os campos passados (o editor do painel salva nome e treinos sem mexer em aluno/status). */
+  update: (id: string, patch: Partial<Routine>, msg?: string) => safeWrite(() => localDB().routines.update(id, { ...patch, updatedAt: new Date().toISOString() }), msg),
+  /** Tira o treino do aluno; ele volta a rascunho. */
+  unassign: (id: string) => safeWrite(() => localDB().routines.update(id, { studentId: undefined, status: "draft", updatedAt: new Date().toISOString() }), "Treino sem aluno"),
+  /** Atribui o treino ao aluno e o deixa ativo; os outros treinos ativos do mesmo aluno voltam a rascunho. */
+  assign: (routineId: string, studentId: string, msg = "Treino atribuído") =>
+    safeWrite(() => localDB().transaction("rw", localDB().routines, async () => {
+      const all = await localDB().routines.toArray();
+      const now = new Date().toISOString();
+      for (const r of all) {
+        if (r.id === routineId) await localDB().routines.put({ ...r, studentId, status: "active", updatedAt: now });
+        else if (r.status === "active" && (r.studentId ?? LOCAL_STUDENT_ID) === studentId) await localDB().routines.put({ ...r, status: "draft", updatedAt: now });
+      }
+    }), msg),
 };
+
+export const studentRepo = {
+  save: (s: Student, msg = "Aluno salvo") => safeWrite(() => localDB().students.put(s), msg),
+  /** Remove o aluno; os treinos dele ficam sem aluno (não são apagados). */
+  remove: (id: string) => safeWrite(() => localDB().transaction("rw", localDB().students, localDB().routines, async () => {
+    await localDB().students.delete(id);
+    await localDB().routines.filter((r) => r.studentId === id).modify((r) => { delete r.studentId; r.status = "draft"; });
+  }), "Aluno removido"),
+};
+export const useStudents = () => useLiveQuery(() => localDB().students.orderBy("name").toArray(), []);
 
 export const sessionRepo = {
   save: (s: WorkoutSession, msg?: string) => safeWrite(() => localDB().sessions.put(s), msg),

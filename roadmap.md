@@ -10,21 +10,22 @@
 - [x] GIFs dos exercícios dentro do projeto (public/media)
 - [x] Tema claro com as cores da logo (vinho #7d1919, azul-marinho #131258)
 - [x] Tela de treino no estilo ficha (Next Fit): série a série, descanso em painel
-- [x] Hoje vira Meu plano (treino de hoje, treinos do plano, prévia com Iniciar)
+- [x] Hoje vira Meu Treino (treino de hoje, treinos do plano, prévia com Iniciar)
 - [x] Corpo com abas Peso / Medidas / Avançado (meta e IMC)
 - [x] Removidas as telas soltas /treinos e /explorar
 - [x] Treino: voltar a exercício concluído e reiniciar exercício
 - [x] Exercícios: mapa do corpo (frente/costas), grade com GIF grande, filtros em painel
 - [x] Corrigidos 40 exercícios da biblioteca no grupo muscular errado (flexora/crucifixo inverso como peito)
 - [x] Atividades: histórico único (treinos do app + atividades registradas), resumo 7/14/28/90 dias
+- [x] Painel do personal `/admin` (desktop primeiro, também no celular): alunos, montar treino A/B/C com dias da semana e descanso 30/60/90/120 s, atribuir ao aluno
+- [x] Meu Treino segue os dias definidos pelo personal (dia de descanso mostra o próximo treino); Rotinas saiu do app do aluno
 
 ## Agora — frontend e design (100% mobile)
-- [ ] App do aluno lê o treino atribuído pelo personal (dias da semana definidos pelo personal na criação)
 - [ ] App instalável (PWA) com os GIFs do treino guardados no aparelho
-- [ ] Painel do personal `/admin` (desktop primeiro, também no celular): alunos, exercícios, montar e atribuir treino
+- [ ] Painel: histórico e evolução de cada aluno; modelos de treino prontos para reaproveitar
 
 ## Depois — backend
-- [ ] Supabase próprio, login de aluno e personal
+- [ ] Supabase próprio, login de aluno e personal (o treino montado no painel chega no celular do aluno)
 - [ ] Convite do aluno pelo personal
 - [ ] Decidir sobre o plano com IA (hoje escondido)
 
