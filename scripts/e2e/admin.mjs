@@ -93,7 +93,9 @@ await step("treino A: padrão de séries/repetições/descanso aparece antes de 
   await cfg.getByRole("button", { name: "Diminuir séries padrão do treino A" }).click(); // 3 → 2
   await cfg.getByLabel("Repetições mínimas padrão do treino A", { exact: true }).fill("10");
   await cfg.getByLabel("Repetições máximas padrão do treino A", { exact: true }).fill("15");
-  await cfg.getByRole("radiogroup", { name: "Descanso entre exercícios do treino A" }).getByRole("radio", { name: "90s" }).click();
+  const between = cfg.getByRole("radiogroup", { name: "Descanso entre exercícios do treino A" });
+  if ((await between.getByRole("radio", { name: "Nenhum" }).getAttribute("aria-checked")) !== "true") throw new Error("sem escolha deveria ser 'Nenhum'");
+  await between.getByRole("radio", { name: "90s" }).click();
   if ((await cfg.getByLabel("Séries padrão do treino A", { exact: true }).inputValue()) !== "2") throw new Error("séries padrão não mudou");
 });
 await step("treino A: supino herda o padrão, descanso 30s entre séries, dia de hoje", async () => {

@@ -141,9 +141,10 @@ export function weekLetters(routine: Routine | null): (string | null)[] {
 }
 
 /** Descanso depois de registrar uma série: ao fechar um exercício (com outro ainda pela frente),
- *  usa o descanso entre exercícios definido pelo personal; senão, o descanso entre séries. */
+ *  usa o descanso entre exercícios definido pelo personal (sem escolha = nenhum descanso); senão, o descanso entre séries. */
 export function restAfterSet(s: WorkoutSession, p: PlanItem): number {
   const finishedExercise = exerciseDone(s, p);
   const morePending = (s.plan ?? []).some((x) => x.exerciseId !== p.exerciseId && !exerciseDone(s, x));
-  return finishedExercise && morePending && p.restAfterSeconds !== undefined ? p.restAfterSeconds : p.restSeconds;
+  if (finishedExercise && morePending) return p.restAfterSeconds ?? 0; // sem tempo escolhido pelo personal: sem descanso
+  return p.restSeconds;
 }

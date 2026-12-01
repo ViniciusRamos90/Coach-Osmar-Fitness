@@ -29,4 +29,11 @@ describe("séries, repetições e descanso definidos pelo personal", () => {
     w = logSet(w, "b", 1, 10, 20, "kg");
     expect(restAfterSet(w, b!)).toBe(30); // último exercício: sem "próximo"
   });
+  it("sem descanso entre exercícios escolhido, não há descanso ao trocar de exercício", () => {
+    const plan = createPlan("P", 0);
+    plan.sessions[0] = { ...plan.sessions[0]!, exercises: [{ ...makeRoutineExercise("a", 0, 60), targetSets: 1 }, makeRoutineExercise("b", 1, 60)] };
+    let w = startSession(plan, 0);
+    w = logSet(w, "a", 1, 10, 20, "kg");
+    expect(restAfterSet(w, w.plan![0]!)).toBe(0);
+  });
 });

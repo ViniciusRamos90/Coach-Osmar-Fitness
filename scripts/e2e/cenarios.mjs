@@ -240,6 +240,19 @@ await scenario("acessibilidade (axe): sem violações sérias ou críticas", asy
       .filter((x) => x.impact === "serious" || x.impact === "critical").map((x) => `${x.id} (${x.nodes.length}) ${x.nodes[0]?.target?.join(" ")}`));
     for (const x of v) found.push(`${path}: ${x}`);
   }
+  // editor do personal com exercício e com aviso (toast) na tela
+  await open(p, "/admin/treinos");
+  await p.getByRole("button", { name: /Novo treino/ }).first().click();
+  await p.waitForURL(/treinos\/.+/);
+  await p.getByRole("button", { name: "Adicionar exercício" }).first().click().catch(() => {});
+  await p.getByRole("button", { name: /^Adicionar / }).first().click();
+  await p.keyboard.press("Escape");
+  await p.locator("[data-sonner-toast]").first().waitFor();
+  await p.addScriptTag({ content: axe });
+  // avisos de trás da pilha ficam cobertos e semitransparentes de propósito (só o da frente é lido)
+  const ve = await p.evaluate(async () => (await window.axe.run({ exclude: [['[data-sonner-toast][data-front="false"]']] }, { resultTypes: ["violations"] })).violations
+    .filter((x) => x.impact === "serious" || x.impact === "critical").map((x) => `${x.id} (${x.nodes.length}) ${x.nodes[0]?.target?.join(" ")}`));
+  for (const x of ve) found.push(`editor com exercício: ${x}`);
   if (found.length) { console.log("     " + found.join("\n     ")); throw new Error(`${found.length} violação(ões) grave(s)`); }
 });
 

@@ -89,7 +89,8 @@ function PlanEditor() {
             <span className="basis-full text-xs text-muted-foreground sm:basis-auto">{assigned ? "O aluno já vê este treino no app." : "Escolha um aluno para ele receber o treino."}</span>
           </section>
 
-          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Treinos da sequência">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="contents" role="tablist" aria-label="Treinos da sequência">
             {draft.sessions.map((s, i) => (
               <button key={s.id} type="button" role="tab" aria-selected={i === si} onClick={() => setTab(i)}
                 className={cn("flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-card", i === si ? "bg-brand text-brand-foreground" : "bg-card hover:bg-elevated")}>
@@ -97,6 +98,7 @@ function PlanEditor() {
                 {s.exercises.length}
               </button>
             ))}
+            </div>
             <Button variant="outline" className="min-h-11 rounded-full" onClick={() => { setDraft(addSession({ ...routine, ...draft })); setTab(draft.sessions.length); }}><Plus className="size-4" /> Treino {letter(draft.sessions.length)}</Button>
           </div>
 
@@ -237,10 +239,10 @@ function SessionSettings({ session, letter: l, onChange, onApplyAll }: {
           <RestPicker label={`Descanso entre séries padrão do treino ${l}`} value={d.restSeconds} onChange={(r) => setD({ restSeconds: r })} />
         </Field>
         <Field label="Descanso entre exercícios" className="w-full sm:w-auto sm:min-w-64 sm:flex-1">
-          <RestPicker label={`Descanso entre exercícios do treino ${l}`} value={session.restBetweenExercises} onChange={(r) => onChange({ restBetweenExercises: r })} />
+          <RestPicker<number | undefined> allowNone label={`Descanso entre exercícios do treino ${l}`} value={session.restBetweenExercises} onChange={(r) => onChange({ restBetweenExercises: r })} />
         </Field>
       </div>
-      {session.restBetweenExercises === undefined && <p className="mt-1.5 text-xs text-muted-foreground">Sem escolha, o aluno descansa o tempo entre séries ao trocar de exercício.</p>}
+      {session.restBetweenExercises === undefined && <p className="mt-1.5 text-xs text-muted-foreground">Sem tempo escolhido, o aluno passa direto para o próximo exercício, sem descanso.</p>}
       {d.repMin > d.repMax && <p className="mt-2 text-xs text-destructive" role="alert">Repetição mínima não pode passar da máxima.</p>}
       <Button variant="outline" className="mt-3 min-h-11 w-full sm:w-auto" disabled={session.exercises.length === 0} onClick={onApplyAll}>
         <Check className="size-4" /> Aplicar a todos os exercícios do Treino {l}
@@ -269,13 +271,15 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
   );
 }
 
-function RestPicker({ label, value, onChange }: { label: string; value: number | undefined; onChange: (r: number) => void }) {
+/** Escolha do descanso. Com `allowNone`, a primeira opção é "Nenhum" (sem descanso). */
+function RestPicker<T extends number | undefined>({ label, value, onChange, allowNone }: { label: string; value: number | undefined; onChange: (r: T) => void; allowNone?: boolean }) {
+  const options: (number | undefined)[] = allowNone ? [undefined, ...REST_OPTIONS] : [...REST_OPTIONS];
   return (
-    <div className="grid grid-cols-4 gap-1 rounded-xl bg-surface p-1" role="radiogroup" aria-label={label}>
-      {REST_OPTIONS.map((r) => (
-        <button key={r} type="button" role="radio" aria-checked={value === r} onClick={() => onChange(r)}
+    <div className={cn("grid gap-1 rounded-xl bg-surface p-1", allowNone ? "grid-cols-5" : "grid-cols-4")} role="radiogroup" aria-label={label}>
+      {options.map((r) => (
+        <button key={r ?? "none"} type="button" role="radio" aria-checked={value === r} onClick={() => onChange(r as T)}
           className={cn("flex h-9 items-center justify-center gap-1 rounded-lg text-sm font-semibold", value === r ? "bg-brand text-brand-foreground shadow-sm" : "text-foreground hover:bg-card")}>
-          {value === r && <Check className="size-3.5" />}{r}s
+          {value === r && <Check className="size-3.5 shrink-0" />}{r === undefined ? "Nenhum" : `${r}s`}
         </button>
       ))}
     </div>
