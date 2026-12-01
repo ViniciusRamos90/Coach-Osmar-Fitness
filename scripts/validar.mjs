@@ -39,6 +39,7 @@ try {
   run("Exercícios (mapa, grade, filtros, favoritos)", process.execPath, ["scripts/e2e/exercicios.mjs", base, OUT]);
   run("Corpo (peso, meta, IMC)", process.execPath, ["scripts/e2e/corpo.mjs", base, OUT]);
   run("Painel do personal + convite", process.execPath, ["scripts/e2e/admin.mjs", base, OUT]);
+  run("Convite por e-mail (envio automático)", process.execPath, ["scripts/e2e/email.mjs", OUT]);
 } finally {
   if (server) {
     if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"], { stdio: "ignore" });

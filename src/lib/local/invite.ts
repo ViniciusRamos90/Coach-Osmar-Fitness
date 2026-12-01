@@ -42,3 +42,22 @@ export function readInvite(search: string): { name: string; email: string } | nu
   const email = (q.get("email") ?? "").trim();
   return name || email ? { name, email } : null;
 }
+
+const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** Versão HTML do convite (enviada pelo servidor): logo, saudação e botão com o link. */
+export function inviteEmailHtml(origin: string, s: Pick<Student, "name" | "email">): string {
+  const first = esc(s.name.trim().split(/\s+/)[0] || "");
+  const link = esc(inviteLink(origin, s));
+  const base = esc(origin.replace(/\/$/, ""));
+  return `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f3f4f8;font-family:Arial,Helvetica,sans-serif;color:#16172b">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px;padding:28px">
+<tr><td align="center"><img src="${base}/media/logo-sm.png" alt="Coach Osmar Bacchiega" width="200" style="display:block;width:200px;height:auto"></td></tr>
+<tr><td style="padding-top:20px;font-size:22px;font-weight:bold">Olá, ${first}!</td></tr>
+<tr><td style="padding-top:10px;font-size:15px;line-height:22px;color:#5d6173">Você foi autorizado a usar o app de treinos do <strong style="color:#16172b">Coach Osmar Bacchiega</strong>. Toque no botão abaixo no seu celular para fazer o cadastro e receber o seu treino.</td></tr>
+<tr><td align="center" style="padding:24px 0"><a href="${link}" style="display:inline-block;background:#7d1919;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:12px">Fazer meu cadastro</a></td></tr>
+<tr><td style="font-size:12px;line-height:18px;color:#5d6173">Se o botão não abrir, copie este endereço no navegador:<br><a href="${link}" style="color:#131258;word-break:break-all">${link}</a></td></tr>
+<tr><td style="padding-top:16px;font-size:12px;color:#5d6173">Dica: depois de abrir, use "Adicionar à tela inicial" no navegador para ter o app no celular.</td></tr>
+</table></td></tr></table></body></html>`;
+}

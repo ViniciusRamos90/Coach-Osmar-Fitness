@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckCircle2, ClipboardList, IdCard, Copy, Mail, MessageCircle, MoreVertical, Pencil, Plus, Send, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
+import { CheckCircle2, ClipboardList, IdCard, Loader2, Copy, Mail, MessageCircle, MoreVertical, Pencil, Plus, Send, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,6 +11,7 @@ import { routineRepo, studentRepo, useRoutines, useStudents } from "@/lib/local/
 import { useStore } from "@/lib/store";
 import { createPlan, planDaysLabel } from "@/lib/local/routines";
 import { inviteMessage } from "@/lib/local/invite";
+import { inviteEmailStatus, sendInvite } from "@/lib/invite-email.functions";
 import { formatDate } from "@/lib/format";
 import { LOCAL_STUDENT_ID, isEmail, newId, planNameFor, type Routine, type Student } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
@@ -174,7 +175,21 @@ function InviteDialog({ student, onClose }: { student: Student | null; onClose: 
   // Layout original (escolhido pelo usuário). O app não envia e-mail sozinho nesta fase: abre o e-mail/WhatsApp
   // com a mensagem pronta, então só marcamos "enviado" quando o personal confirma.
   const [asked, setAsked] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [auto, setAuto] = useState<boolean | null>(null); // servidor sabe enviar e-mail sozinho?
   useEffect(() => setAsked(false), [student?.id]);
+  useEffect(() => { if (student) void inviteEmailStatus().then((r) => setAuto(r.configured), () => setAuto(false)); }, [student]);
+  const sendAuto = async () => {
+    if (!student?.email) return;
+    setSending(true);
+    const r = await sendInvite({ data: { origin: window.location.origin, name: student.name, email: student.email } }).catch(() => ({ ok: false, error: "Sem conexão com o servidor." }));
+    setSending(false);
+    if (r.ok) {
+      await studentRepo.save({ ...student, invitedAt: new Date().toISOString() }, "");
+      toast.success(`Convite enviado para ${student.email}`, { description: "Peça para o aluno olhar a caixa de entrada (e o spam)." });
+      onClose();
+    } else toast.error("O e-mail não foi enviado", { description: r.error ?? undefined });
+  };
   const msg = student ? inviteMessage(typeof window === "undefined" ? "" : window.location.origin, student) : null;
   const confirmSent = () => { if (student) void studentRepo.save({ ...student, invitedAt: new Date().toISOString() }, "Convite marcado como enviado"); onClose(); };
   return (
@@ -189,9 +204,15 @@ function InviteDialog({ student, onClose }: { student: Student | null; onClose: 
             <p className="text-sm">Para: <strong>{student.email || "sem e-mail cadastrado"}</strong></p>
             <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-xl bg-surface p-3 font-sans text-xs text-muted-foreground">{msg.body}</pre>
             <div className="grid gap-2 sm:grid-cols-3">
-              <Button asChild className={cn("min-h-11", !student.email && "pointer-events-none opacity-50")}>
-                <a href={msg.mailto} onClick={() => { setAsked(true); toast.success("Abrindo seu e-mail com o convite pronto."); }}><Mail className="size-4" /> Enviar por e-mail</a>
-              </Button>
+              {auto ? (
+                <Button className="min-h-11" disabled={!student.email || sending} onClick={() => void sendAuto()}>
+                  {sending ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />} {sending ? "Enviando…" : "Enviar por e-mail"}
+                </Button>
+              ) : (
+                <Button asChild className={cn("min-h-11", !student.email && "pointer-events-none opacity-50")}>
+                  <a href={msg.mailto} onClick={() => { setAsked(true); toast.success("Abrindo seu e-mail com o convite pronto."); }}><Mail className="size-4" /> Enviar por e-mail</a>
+                </Button>
+              )}
               <Button asChild variant="outline" className="min-h-11">
                 <a href={msg.whatsapp} target="_blank" rel="noreferrer" onClick={() => setAsked(true)}><MessageCircle className="size-4" /> WhatsApp</a>
               </Button>
@@ -204,7 +225,7 @@ function InviteDialog({ student, onClose }: { student: Student | null; onClose: 
                 <Button size="sm" variant="ghost" className="min-h-10" onClick={() => setAsked(false)}>Ainda não</Button>
               </div>
             )}
-            <p className="text-xs text-muted-foreground">Nesta fase o convite sai pelo seu e-mail ou WhatsApp. Quando o app tiver servidor, o cadastro ficará liberado só para o e-mail convidado.</p>
+            <p className="text-xs text-muted-foreground">{auto ? "O app envia o convite direto para o e-mail do aluno." : "Nesta fase o convite sai pelo seu e-mail ou WhatsApp. Quando o app tiver servidor, o cadastro ficará liberado só para o e-mail convidado."}</p>
           </div>
         )}
       </DialogContent>

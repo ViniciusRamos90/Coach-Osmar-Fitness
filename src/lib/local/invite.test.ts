@@ -26,3 +26,14 @@ describe("convite do aluno", () => {
     expect(planNameFor("  Ana Paula ")).toBe("Treino de Ana");
   });
 });
+
+describe("e-mail de convite (HTML enviado pelo servidor)", () => {
+  it("leva o link e protege o nome contra código", async () => {
+    const { inviteEmailHtml, inviteLink } = await import("./invite");
+    const html = inviteEmailHtml("https://app.exemplo.com", { name: "Ana <b>x</b>", email: "ana@exemplo.com" });
+    expect(html).toContain("Olá, Ana!");
+    expect(html).toContain(inviteLink("https://app.exemplo.com", { name: "Ana <b>x</b>", email: "ana@exemplo.com" }).replace(/&/g, "&amp;"));
+    expect(html).not.toContain("<b>x</b>");
+    expect(html).toContain("https://app.exemplo.com/media/logo-sm.png");
+  });
+});
