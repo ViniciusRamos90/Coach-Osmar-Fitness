@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { buildCatalog, buildLibrary } from "./catalog";
 import { resolveVisual } from "./exercise-media";
 import { pendingMigrations, type ExerciseMetadata } from "./metadata";
-import { LOCAL_STUDENT_ID, type Exercise, type Routine, type Student, type UserPreferences, type WorkoutSession } from "./models";
+import { LOCAL_STUDENT_ID, planNameFor, type Exercise, type Routine, type Student, type UserPreferences, type WorkoutSession } from "./models";
 
 // IndexedDB é a fonte local de verdade da Fase 1. Interfaces simples para futura sincronização.
 class LocalDB extends Dexie {
@@ -103,7 +103,15 @@ export const routineRepo = {
 };
 
 export const studentRepo = {
-  save: (s: Student, msg = "Aluno salvo") => safeWrite(() => localDB().students.put(s), msg),
+  /** Salva o aluno. Se o nome mudou, os treinos dele com o nome automático ("Treino de Ana") acompanham. */
+  save: (s: Student, msg = "Aluno salvo") => safeWrite(() => localDB().transaction("rw", localDB().students, localDB().routines, async () => {
+    const before = await localDB().students.get(s.id);
+    await localDB().students.put(s);
+    const oldName = before ? planNameFor(before.name) : null;
+    if (oldName && oldName !== planNameFor(s.name)) {
+      await localDB().routines.filter((r) => r.studentId === s.id && r.name === oldName).modify((r) => { r.name = planNameFor(s.name); });
+    }
+  }), msg),
   /** Remove o aluno; os treinos dele ficam sem aluno (não são apagados). */
   remove: (id: string) => safeWrite(() => localDB().transaction("rw", localDB().students, localDB().routines, async () => {
     await localDB().students.delete(id);

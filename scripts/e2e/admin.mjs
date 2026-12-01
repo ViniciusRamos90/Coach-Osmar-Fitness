@@ -3,6 +3,7 @@ import { chromium } from "playwright-core";
 const [base, out] = process.argv.slice(2);
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe" });
 const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, locale: "pt-BR" });
+await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
 await ctx.addInitScript(() => localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify({ goal: "ganhar", challenge: "x", focus: "x", experience: "x", gym: "x", cardio: true, days: [0], time: "19:00", sex: "m", birth: "1990-01-01", heightCm: 175, weightKg: 80, targetKg: 76, completedAt: "2026-11-30T00:00:00Z" })));
 const p = await ctx.newPage();
 const errors = [];
@@ -26,12 +27,50 @@ await step("alunos: aluno deste aparelho aparece e é renomeado", async () => {
   await p.getByRole("button", { name: "Salvar" }).click();
   await p.getByText("João Teste").waitFor();
 });
-await step("novo aluno", async () => {
+await step("novo aluno exige e-mail válido", async () => {
   await p.getByRole("button", { name: "Novo aluno" }).click();
   await p.getByLabel("Nome").fill("Maria Souza");
   await p.getByRole("button", { name: "Salvar" }).click();
-  await p.getByText("Maria Souza").waitFor();
+  await p.getByText("Informe o e-mail").waitFor();
+  await p.getByLabel("E-mail").fill("maria@exemplo");
+  await p.getByRole("button", { name: "Salvar" }).click();
+  await p.getByText("E-mail inválido").waitFor();
+  await p.getByLabel("E-mail").fill("Maria@Exemplo.com");
+  await p.getByRole("button", { name: "Salvar" }).click();
+});
+await step("convite abre pronto para enviar e marca como enviado", async () => {
+  const d = p.getByRole("dialog");
+  await d.getByText("Convidar Maria").waitFor();
+  const href = await d.getByRole("link", { name: "Enviar por e-mail" }).getAttribute("href");
+  if (!href.startsWith("mailto:maria%40exemplo.com?subject=") || !decodeURIComponent(href).includes("/convite?nome=Maria")) throw new Error("mailto " + href);
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: `${out}/admin-convite.png` });
+  await d.getByRole("button", { name: "Copiar link" }).click();
+  await p.keyboard.press("Escape");
+  await p.getByText(/Convite enviado/).waitFor();
   await p.screenshot({ path: `${out}/admin-alunos.png` });
+});
+await step("montar treino cria um só, já atribuído, e o nome acompanha o aluno", async () => {
+  const card = p.getByRole("listitem", { name: "Maria Souza" });
+  await card.getByRole("button", { name: "Montar treino" }).click();
+  await p.waitForURL(/\/admin\/treinos\//);
+  await p.getByText("O aluno já vê este treino no app.").waitFor();
+  if ((await p.getByLabel("Nome do treino", { exact: true }).inputValue()) !== "Treino de Maria") throw new Error("nome do treino");
+  await p.getByRole("link", { name: "Alunos" }).first().click();
+  await p.getByRole("listitem", { name: "Maria Souza" }).getByRole("button", { name: "Editar treino" }).waitFor();
+  await p.getByRole("button", { name: "Opções de Maria Souza" }).click();
+  await p.getByRole("menuitem", { name: "Editar dados" }).click();
+  await p.getByLabel("Nome").fill("Mariana Souza");
+  await p.getByRole("button", { name: "Salvar" }).click();
+  await p.getByRole("listitem", { name: "Mariana Souza" }).getByRole("link", { name: "Treino de Mariana" }).waitFor();
+});
+await step("escolher treino mostra de quem é cada treino", async () => {
+  await p.getByRole("button", { name: "Opções de João Teste" }).click();
+  await p.getByRole("menuitem", { name: "Atribuir treino existente" }).click();
+  await p.getByRole("dialog").getByText("Hoje com Mariana Souza (será transferido)").waitFor();
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: `${out}/admin-atribuir.png` });
+  await p.keyboard.press("Escape");
 });
 await step("novo treino abre o editor", async () => {
   await p.getByRole("link", { name: "Treinos" }).first().click();
@@ -90,6 +129,28 @@ await step("app do aluno: treino de hoje é o A, com descanso de 30s", async () 
   await p.getByRole("menuitem", { name: "Cancelar treino" }).click();
   await p.getByRole("button", { name: "Cancelar treino" }).click();
   await p.waitForURL(/\/hoje/);
+});
+await step("convite numa instalação nova: cadastro uma vez só", async () => {
+  const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "pt-BR" });
+  const q = await c2.newPage();
+  q.on("pageerror", (e) => errors.push(String(e)));
+  await q.goto(base + "/convite?nome=Ana%20Lima&email=ana%40exemplo.com", { waitUntil: "networkidle" });
+  await q.getByText("Olá, Ana!").waitFor();
+  await q.getByText("ana@exemplo.com").waitFor();
+  await q.screenshot({ path: `${out}/convite.png` });
+  await q.getByRole("button", { name: "Fazer meu cadastro" }).click();
+  await q.getByRole("progressbar", { name: "Progresso do questionário" }).waitFor();
+  await q.getByRole("img", { name: "Coach Osmar Bacchiega" }).first().waitFor();
+  await q.screenshot({ path: `${out}/onboarding-logo.png` });
+  // simula o fim do questionário e confere que ele não volta
+  await q.evaluate(() => localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify({ goal: "ganhar", challenge: "x", focus: "x", experience: "x", gym: "x", cardio: true, days: [0], time: "19:00", sex: "f", birth: "1990-01-01", heightCm: 165, weightKg: 60, targetKg: 58, completedAt: new Date().toISOString() })));
+  await q.goto(base + "/perfil", { waitUntil: "networkidle" });
+  await q.getByText("Ana Lima").first().waitFor();
+  if (await q.getByRole("button", { name: "Refazer anamnese" }).count()) throw new Error("botão de refazer ainda existe");
+  if (await q.getByRole("progressbar", { name: "Progresso do questionário" }).count()) throw new Error("questionário voltou");
+  await q.goto(base + "/convite?nome=Ana%20Lima&email=ana%40exemplo.com", { waitUntil: "networkidle" });
+  await q.getByText("Você já está cadastrado").waitFor();
+  await c2.close();
 });
 console.log(errors.length ? "console errors:\n  " + errors.join("\n  ") : "no console errors");
 await b.close();

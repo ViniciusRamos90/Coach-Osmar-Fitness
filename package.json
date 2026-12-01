@@ -16,7 +16,8 @@
     "e2e:fluxo": "node scripts/e2e/flow.mjs http://localhost:8080 e2e-out",
     "e2e:corpo": "node scripts/e2e/corpo.mjs http://localhost:8080 e2e-out",
     "e2e:exercicios": "node scripts/e2e/exercicios.mjs http://localhost:8080 e2e-out",
-    "e2e:painel": "node scripts/e2e/admin.mjs http://localhost:8080 e2e-out"
+    "e2e:painel": "node scripts/e2e/admin.mjs http://localhost:8080 e2e-out",
+    "validar": "node scripts/validar.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

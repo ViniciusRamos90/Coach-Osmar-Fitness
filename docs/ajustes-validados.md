@@ -1,0 +1,59 @@
+# Ajustes aprovados — não podem regredir
+
+Cada item foi pedido ou aprovado pelo usuário. Antes de qualquer commit, `bun run validar` precisa passar.
+Ao aprovar um ajuste novo: acrescente uma linha aqui **e** um teste que o proteja (coluna "Protegido por").
+
+Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs` (passo com esse nome).
+
+## Geral
+| Ajuste | Protegido por |
+|---|---|
+| App 100% celular: nenhuma tela com erro no console nem conteúdo saindo da tela (390 px) | e2e: `shot.mjs` (todas as rotas) |
+| Tema claro com as cores da logo: vinho `#7d1919` (botões) e azul-marinho `#131258` (cabeçalho) | revisão visual + `src/styles.css` |
+| Sem login nesta fase; dados ficam no aparelho; nada de financeiro | AGENTS.md (regra de produto) |
+| Menu do aluno com 4 itens: Meu Treino, Atividades, Exercícios, Corpo (Rotinas saiu) | e2e: `shot.mjs` + `admin.mjs` |
+
+## Cadastro do aluno
+| Ajuste | Protegido por |
+|---|---|
+| Questionário inicial aparece **uma única vez** (no cadastro); não existe "Refazer anamnese" | e2e: `admin.mjs` › "convite numa instalação nova: cadastro uma vez só" |
+| Logo centralizada no topo do questionário, grande e em destaque | e2e: `admin.mjs` › mesmo passo (logo visível) + print `onboarding-logo.png` |
+| Link de convite `/convite?nome=…&email=…` mostra boas-vindas e leva ao cadastro | unit: `invite.test.ts` · e2e: `admin.mjs` |
+
+## Meu Treino (antes "Meu plano")
+| Ajuste | Protegido por |
+|---|---|
+| Tela se chama **"Meu Treino"** | e2e: `flow.mjs` › "Meu Treino mostra o treino…" |
+| Treino do dia segue os **dias da semana definidos pelo personal**; dia sem treino mostra descanso + próximo | unit: `session.test.ts` › "dias da semana definidos pelo personal" |
+| Sem dias marcados, segue a sequência A → B → C | unit: `session.test.ts` › "sem dias marcados segue a sequência" |
+| Prévia do treino com botão "Iniciar A" | e2e: `flow.mjs` |
+
+## Tela de treino (estilo Next Fit)
+| Ajuste | Protegido por |
+|---|---|
+| Tabela Série / Repetições / Carga / Estado; "Finalizar série N" e "Finalizar todas" | e2e: `flow.mjs` |
+| Descanso em painel inferior com contagem, +15s e "Pular descanso"; usa o tempo definido pelo personal | e2e: `flow.mjs` + `admin.mjs` (30 s) |
+| Dá para **voltar a um exercício concluído** e **reiniciar exercício** (mantém as cargas) | unit: `session.test.ts` (resetExercise) · e2e: `flow.mjs` |
+
+## Exercícios
+| Ajuste | Protegido por |
+|---|---|
+| Mapa do corpo (frente/costas) tocável; grade com GIF grande; filtros em painel; favoritos | e2e: `exercicios.mjs` |
+| Grupos musculares corretos (flexora não é peito; crucifixo inverso não é peito) | unit: `catalog-integrity.test.ts` |
+
+## Atividades e Corpo
+| Ajuste | Protegido por |
+|---|---|
+| Atividades mostra os treinos feitos no app + atividades registradas; resumo 7/14/28/90 dias | unit: `history.test.ts` · e2e: `flow.mjs` |
+| Corpo com abas Peso / Medidas / Avançado (meta e IMC) | unit: `calc.test.ts` · e2e: `corpo.mjs` |
+
+## Painel do personal (`/admin`)
+| Ajuste | Protegido por |
+|---|---|
+| Computador primeiro (menu lateral) e usável no celular | e2e: `admin.mjs` › "celular: editor usável" |
+| Descanso entre séries só com as opções **30s, 60s, 90s, 120s** | `REST_OPTIONS` em `models.ts` · e2e: `admin.mjs` |
+| Dias da semana por treino (A, B, C…), um treino por dia | unit: `routines.test.ts` › "painel do personal" |
+| Cadastro do aluno com **e-mail obrigatório** (validado) e **convite** por e-mail/WhatsApp/link | unit: `invite.test.ts` · e2e: `admin.mjs` |
+| "Montar treino" cria **um só** treino, já atribuído; depois vira "Editar treino" | e2e: `admin.mjs` › "montar treino cria um só…" |
+| Renomear o aluno renomeia o treino automático dele ("Treino de Ana") | e2e: `admin.mjs` › mesmo passo |
+| Escolher treino mostra de quem é cada treino (sem confundir treino com aluno) | e2e: `admin.mjs` › "escolher treino mostra de quem é cada treino" |

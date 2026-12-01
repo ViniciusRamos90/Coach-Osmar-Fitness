@@ -1,0 +1,7 @@
+#!/bin/sh
+# Trava de qualidade: tipos + testes de lógica antes de cada commit (rápido).
+# A validação completa (telas e fluxos no navegador) é `bun run validar` / agente `guardiao`.
+echo "pre-commit: verificando tipos e testes de lógica…"
+node node_modules/typescript/bin/tsc --noEmit || { echo "pre-commit: erro de tipos — commit bloqueado."; exit 1; }
+bun run test >/dev/null 2>&1 || { echo "pre-commit: testes falharam — rode 'bun run test' para ver. Commit bloqueado."; exit 1; }
+echo "pre-commit: ok"

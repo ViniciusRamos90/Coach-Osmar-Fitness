@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AtividadesRouteImport } from './routes/atividades'
+import { Route as ConviteRouteImport } from './routes/convite'
 import { Route as CorpoRouteImport } from './routes/corpo'
 import { Route as ExerciciosRouteImport } from './routes/exercicios'
 import { Route as HojeRouteImport } from './routes/hoje'
@@ -36,6 +37,11 @@ const AdminRoute = AdminRouteImport.update({
 const AtividadesRoute = AtividadesRouteImport.update({
   id: '/atividades',
   path: '/atividades',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConviteRoute = ConviteRouteImport.update({
+  id: '/convite',
+  path: '/convite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CorpoRoute = CorpoRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/atividades': typeof AtividadesRoute
+  '/convite': typeof ConviteRoute
   '/corpo': typeof CorpoRoute
   '/exercicios': typeof ExerciciosRoute
   '/hoje': typeof HojeRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/atividades': typeof AtividadesRoute
+  '/convite': typeof ConviteRoute
   '/corpo': typeof CorpoRoute
   '/exercicios': typeof ExerciciosRoute
   '/hoje': typeof HojeRoute
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/atividades': typeof AtividadesRoute
+  '/convite': typeof ConviteRoute
   '/corpo': typeof CorpoRoute
   '/exercicios': typeof ExerciciosRoute
   '/hoje': typeof HojeRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/atividades'
+    | '/convite'
     | '/corpo'
     | '/exercicios'
     | '/hoje'
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/atividades'
+    | '/convite'
     | '/corpo'
     | '/exercicios'
     | '/hoje'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/atividades'
+    | '/convite'
     | '/corpo'
     | '/exercicios'
     | '/hoje'
@@ -185,6 +197,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
   AtividadesRoute: typeof AtividadesRoute
+  ConviteRoute: typeof ConviteRoute
   CorpoRoute: typeof CorpoRoute
   ExerciciosRoute: typeof ExerciciosRoute
   HojeRoute: typeof HojeRoute
@@ -215,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: '/atividades'
       fullPath: '/atividades'
       preLoaderRoute: typeof AtividadesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/convite': {
+      id: '/convite'
+      path: '/convite'
+      fullPath: '/convite'
+      preLoaderRoute: typeof ConviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/corpo': {
@@ -308,6 +328,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   AtividadesRoute: AtividadesRoute,
+  ConviteRoute: ConviteRoute,
   CorpoRoute: CorpoRoute,
   ExerciciosRoute: ExerciciosRoute,
   HojeRoute: HojeRoute,

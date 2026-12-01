@@ -66,11 +66,19 @@ export interface Student {
   name: string;
   goal?: string;
   phone?: string;
+  /** E-mail para o convite de acesso ao app. */
+  email?: string;
+  /** Quando o personal enviou o convite (ISO). */
+  invitedAt?: string;
   notes?: string;
   createdAt: string;
 }
 
 export const LOCAL_STUDENT_ID = "local";
+/** Nome automático do treino montado para um aluno: "Treino de Ana". */
+export const planNameFor = (studentName: string) => `Treino de ${studentName.trim().split(/\s+/)[0] || "aluno"}`;
+/** Validação simples de e-mail (o envio de verdade fica para a fase com servidor). */
+export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 /** Opções de descanso entre séries oferecidas ao personal. */
 export const REST_OPTIONS = [30, 60, 90, 120] as const;
 export const WEEKDAY_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as const;

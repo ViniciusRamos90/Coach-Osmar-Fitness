@@ -433,13 +433,16 @@ export function Onboarding({ onDone }: { onDone: (a: Anamnesis) => void }) {
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+1rem)]">
+        {/* logo em destaque, centralizada acima de tudo */}
+        <div className="mb-5 flex justify-center">
+          <Logo className="h-20 drop-shadow-sm" />
+        </div>
         {!hideChrome && (
           <div className="mb-8 flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={back} disabled={i === 0} aria-label="Voltar" className="-ml-2"><ArrowLeft className="size-5" /></Button>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevated" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso do questionário">
               <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${pct}%` }} />
             </div>
-            <Logo className="hidden sm:flex" />
           </div>
         )}
         <div key={step} className="flex-1 page-enter">{body}</div>

@@ -139,7 +139,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   if (pathname === "/reset-password") return <>{children}</>;
   // Painel do personal tem layout próprio e não passa pelo questionário do aluno.
-  if (pathname.startsWith("/admin")) return <>{children}</>;
+  if (pathname.startsWith("/admin") || pathname === "/convite") return <>{children}</>;
   if (!hydrated) return <LoadingState />;
   if (anamnesis === undefined) return <LoadingState />;
   if (anamnesis === null) return <Onboarding onDone={save} />;

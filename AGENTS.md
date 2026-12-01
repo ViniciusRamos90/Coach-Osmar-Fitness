@@ -4,6 +4,11 @@
 > published git history (force push, rebase/amend/squash of pushed commits), and keep
 > pushed branches in a working state. Reply to the user in Portuguese (pt-BR).
 
+## Quality gate (always)
+- `docs/ajustes-validados.md` lists every adjustment the user approved and the test that protects it. Never regress them.
+- Before handing over or committing any change: run `bun run validar` (types + unit + all browser flows) or ask the `guardiao` agent (`.claude/agents/guardiao.md`). A git pre-commit hook (`.githooks/`, `core.hooksPath`) blocks commits on type or unit-test failures.
+- When the user approves a new adjustment, add a line to `docs/ajustes-validados.md` and a test for it in the same change.
+
 ## Product rules
 - 100% mobile-first. The current app is the student view; the coach panel (`/admin`) is desktop-first but must also work on a phone. Context and decisions: `docs/contexto.md`.
 - Frontend/design phase: no login and no server. Billing/financeiro is out of scope until a future build.
@@ -14,6 +19,7 @@
 - Create/edit forms for workouts and measurements open via the store's `openForm` and render once in `FormHost`, so any screen can trigger them.
 - tsconfig has `exactOptionalPropertyTypes` and `noPropertyAccessFromIndexSignature` off to keep form/state code simple.
 - The AI plan (`/plano-ia`, `training-plan.*.ts`) depends on the Lovable AI Gateway and is hidden from navigation until the backend phase; keep AI calls server-side in `*.server.ts` behind `*.functions.ts` when it returns.
+- The student onboarding (questionnaire) runs once, at sign-up; there is no "redo" button. Students arrive through the coach's invite link `/convite?nome=…&email=…` (`src/lib/local/invite.ts`); student e-mail is required in `/admin`.
 - Onboarding answers are kept in browser storage (`src/components/onboarding.tsx`) under `LOCAL_USER_ID`; move to the database when the backend phase starts.
 - The coach builds plans in `/admin` (no student-side routine editor): a plan is a `Routine` with sessions A/B/C, per-session `weekdays` (0 = Monday) and rest from `REST_OPTIONS` (30/60/90/120 s). "Meu Treino" shows `studentPlan()` — the active routine whose `studentId` is the device student (`LOCAL_STUDENT_ID`; legacy routines without it count as theirs) — and `todayPlan()` picks the session by weekday, falling back to A→B→C rotation when no days are set.
 - Fase 1 local data (routines, catalog, sessions, prefs, students) lives in IndexedDB via Dexie in `src/lib/local/`; pure logic in `routines.ts` is unit-tested — offline-first, no account needed.
