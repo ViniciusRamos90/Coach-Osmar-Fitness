@@ -82,6 +82,7 @@ const EXPERIENCE = [
   { v: "zero", l: "Do zero", d: "Nunca treinei ou parei há muito tempo" },
   { v: "iniciante", l: "Iniciante", d: "Treino há alguns meses e ainda estou aprendendo" },
   { v: "intermediario", l: "Intermediário", d: "Treino com regularidade há mais de um ano" },
+  { v: "avancado", l: "Avançado", d: "Treino há anos, com técnicas e cargas altas" },
 ];
 const GYMS = [
   { v: "basica", l: "Academia básica", d: "Halteres, barras e bancos" },
@@ -89,6 +90,28 @@ const GYMS = [
 ];
 const WEEK = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 const SEXES = ["Feminino", "Masculino", "Prefiro não dizer"];
+
+/** Respostas do cadastro em linhas legíveis (perfil do aluno e painel do personal). */
+export function anamnesisRows(a: Anamnesis): [string, string][] {
+  const lbl = <T extends { v: string; l: string }>(list: readonly T[], v: string) => list.find((x) => x.v === v)?.l ?? (v || "—");
+  const born = a.birth ? new Date(a.birth + "T12:00:00") : null;
+  const age = born ? Math.floor((Date.now() - born.getTime()) / (365.25 * 864e5)) : null;
+  return [
+    ["Objetivo", lbl(GOALS, a.goal)],
+    ["Maior desafio", lbl(CHALLENGES, a.challenge)],
+    ["Foco", a.focus || "—"],
+    ["Experiência", lbl(EXPERIENCE, a.experience)],
+    ["Academia", lbl(GYMS, a.gym)],
+    ["Cardio", a.cardio ? "Sim" : "Não"],
+    ["Dias de treino", a.days.length ? a.days.map((d) => WEEK[d]?.slice(0, 3)).join(", ") : "—"],
+    ["Horário", a.time || "—"],
+    ["Sexo", a.sex || "—"],
+    ["Idade", age != null && age > 0 ? `${age} anos` : "—"],
+    ["Altura", a.heightCm ? `${(a.heightCm / 100).toFixed(2).replace(".", ",")} m` : "—"],
+    ["Peso no cadastro", a.weightKg ? `${String(a.weightKg).replace(".", ",")} kg` : "—"],
+    ["Peso desejado", a.targetKg ? `${String(a.targetKg).replace(".", ",")} kg` : "—"],
+  ];
+}
 
 const GOAL_LABEL: Record<Anamnesis["goal"], string> = { ganhar: "ganhar músculos", perder: "perder gordura", definir: "definir o corpo" };
 
@@ -435,7 +458,7 @@ export function Onboarding({ onDone }: { onDone: (a: Anamnesis) => void }) {
       <div className="mx-auto flex min-h-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+1rem)]">
         {/* logo em destaque, centralizada acima de tudo */}
         <div className="mb-5 flex justify-center">
-          <Logo className="h-20 drop-shadow-sm" />
+          <Logo className="h-[104px] drop-shadow-sm" />
         </div>
         {!hideChrome && (
           <div className="mb-8 flex items-center gap-3">

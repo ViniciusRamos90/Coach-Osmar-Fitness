@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { buildCatalog, buildLibrary } from "./catalog";
 import { resolveVisual } from "./exercise-media";
 import { pendingMigrations, type ExerciseMetadata } from "./metadata";
+import type { Anamnesis } from "@/components/onboarding";
 import { LOCAL_STUDENT_ID, planNameFor, type Exercise, type Routine, type Student, type UserPreferences, type WorkoutSession } from "./models";
 
 // IndexedDB é a fonte local de verdade da Fase 1. Interfaces simples para futura sincronização.
@@ -117,7 +118,19 @@ export const studentRepo = {
     await localDB().students.delete(id);
     await localDB().routines.filter((r) => r.studentId === id).modify((r) => { delete r.studentId; r.status = "draft"; });
   }), "Aluno removido"),
+  /** Guarda as respostas do cadastro no aluno deste aparelho (uma vez; não sobrescreve se já é a mesma). */
+  recordAnamnesis: (a: Anamnesis, profileName?: string) => safeWrite(() => localDB().transaction("rw", localDB().students, async () => {
+    const cur = await localDB().students.get(LOCAL_STUDENT_ID);
+    if (cur?.anamnesis?.completedAt === a.completedAt) return;
+    await localDB().students.put({
+      ...(cur ?? { id: LOCAL_STUDENT_ID, name: profileName || "Aluno deste aparelho", createdAt: new Date().toISOString() }),
+      anamnesis: a,
+      goal: cur?.goal || goalText(a.goal),
+    });
+  })),
 };
+const goalText = (g: Anamnesis["goal"]) => ({ ganhar: "Ganhar músculos", perder: "Perder gordura", definir: "Definir o corpo" })[g] ?? "";
+export const useStudent = (id: string) => useLiveQuery(() => localDB().students.get(id), [id]);
 export const useStudents = () => useLiveQuery(() => localDB().students.orderBy("name").toArray(), []);
 
 export const sessionRepo = {

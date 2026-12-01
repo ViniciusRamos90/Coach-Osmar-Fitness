@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckCircle2, ClipboardList, Copy, Mail, MessageCircle, MoreVertical, Pencil, Plus, Send, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
+import { CheckCircle2, ClipboardList, IdCard, Copy, Mail, MessageCircle, MoreVertical, Pencil, Plus, Send, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,6 +14,7 @@ import { inviteMessage } from "@/lib/local/invite";
 import { formatDate } from "@/lib/format";
 import { LOCAL_STUDENT_ID, isEmail, newId, planNameFor, type Routine, type Student } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
+import { AnamnesisCard } from "@/components/anamnesis-card";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminStudents,
@@ -31,6 +32,7 @@ function AdminStudents() {
   const [assigning, setAssigning] = useState<Student | null>(null);
   const [inviting, setInviting] = useState<Student | null>(null);
   const [deleting, setDeleting] = useState<Student | null>(null);
+  const [viewing, setViewing] = useState<Student | null>(null);
   if (!students || !routines) return <LoadingState />;
 
   const planOf = (s: Student) => routines.find((r) => ownerOf(r) === s.id);
@@ -66,7 +68,7 @@ function AdminStudents() {
                 <div className="flex items-start gap-3">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-foreground" aria-hidden="true">{initials(s.name)}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{s.name}</p>
+                    <button type="button" onClick={() => setViewing(s)} className="block max-w-full truncate text-left font-semibold hover:text-primary hover:underline">{s.name}</button>
                     <p className="truncate text-xs text-muted-foreground">{s.email || "Sem e-mail"}{s.goal ? ` · ${s.goal}` : ""}</p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {isDevice && <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-brand"><Smartphone className="size-3" /> Este aparelho</span>}
@@ -78,6 +80,7 @@ function AdminStudents() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-10" aria-label={`Opções de ${s.name}`}><MoreVertical className="size-5" /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => setViewing(s)}><IdCard className="size-4" /> Ver perfil</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => setEditing(s)}><Pencil className="size-4" /> Editar dados</DropdownMenuItem>
                       {!isDevice && <DropdownMenuItem onSelect={() => setInviting(s)}><Send className="size-4" /> {s.invitedAt ? "Reenviar convite" : "Enviar convite"}</DropdownMenuItem>}
                       <DropdownMenuItem onSelect={() => setAssigning(s)}><ClipboardList className="size-4" /> Atribuir treino existente</DropdownMenuItem>
@@ -105,6 +108,7 @@ function AdminStudents() {
       )}
 
       <StudentForm student={editing} onClose={() => setEditing(null)} onCreated={(s) => { if (s.email) setTimeout(() => setInviting(s), 250); }} />
+      <ProfileDialog student={viewing ? students.find((x) => x.id === viewing.id) ?? viewing : null} onClose={() => setViewing(null)} />
       <InviteDialog student={inviting} onClose={() => setInviting(null)} />
       <AssignDialog student={assigning} routines={routines} students={students} onClose={() => setAssigning(null)} />
       <ConfirmDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)} title="Remover aluno?"
@@ -229,6 +233,37 @@ function AssignDialog({ student, routines, students, onClose }: { student: Stude
               );
             })}
           </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ProfileDialog({ student, onClose }: { student: Student | null; onClose: () => void }) {
+  const rows: [string, string][] = student ? [
+    ["E-mail", student.email || "—"],
+    ["Telefone", student.phone || "—"],
+    ["Objetivo", student.goal || "—"],
+    ["Cadastrado no painel", formatDate(student.createdAt.slice(0, 10))],
+    ["Convite", student.invitedAt ? `Enviado em ${formatDate(student.invitedAt.slice(0, 10))}` : student.id === LOCAL_STUDENT_ID ? "—" : "Pendente"],
+  ] : [];
+  return (
+    <Dialog open={!!student} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader className="text-left">
+          <DialogTitle>{student?.name}</DialogTitle>
+          <DialogDescription>Perfil do aluno: dados de contato e respostas do cadastro.</DialogDescription>
+        </DialogHeader>
+        {student && (
+          <div className="space-y-4">
+            <dl className="rounded-2xl bg-surface p-3">
+              {rows.map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 py-1.5 text-sm"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium">{v}</dd></div>
+              ))}
+            </dl>
+            {student.notes && <p className="rounded-2xl bg-surface p-3 text-sm"><strong>Observações:</strong> {student.notes}</p>}
+            <AnamnesisCard anamnesis={student.anamnesis} />
+          </div>
         )}
       </DialogContent>
     </Dialog>

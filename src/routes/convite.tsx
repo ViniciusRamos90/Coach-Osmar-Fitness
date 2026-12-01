@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { CheckCircle2, Dumbbell } from "lucide-react";
+import { CheckCircle2, Dumbbell, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/common";
 import { useAnamnesis } from "@/components/onboarding";
@@ -23,9 +23,13 @@ function Convite() {
   useEffect(() => setInvite(readInvite(window.location.search)), []);
   const first = invite?.name.split(" ")[0];
   const registered = !!anamnesis;
+  // o app só responde depois de carregar no celular; até lá o botão avisa em vez de parecer travado
+  const ready = hydrated && anamnesis !== undefined && invite !== undefined;
+  const [busy, setBusy] = useState(false);
 
   const start = async () => {
-    if (invite) {
+    setBusy(true);
+    if (invite && !registered) { // já cadastrado: não mexe nos dados (preserva as respostas do cadastro)
       updateProfile({ ...(invite.name ? { name: invite.name } : {}), ...(invite.email ? { email: invite.email } : {}) });
       await studentRepo.save({ id: LOCAL_STUDENT_ID, name: invite.name || "Aluno deste aparelho", email: invite.email, createdAt: new Date().toISOString() }, "");
     }
@@ -34,7 +38,7 @@ function Convite() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 py-10 text-center">
-      <Logo className="h-24" />
+      <Logo className="h-[120px]" />
       <div className="mt-8 w-full max-w-sm rounded-3xl bg-card p-6 shadow-card">
         {registered ? (
           <>
@@ -51,8 +55,8 @@ function Convite() {
             <p className="mt-3 text-sm">Responda algumas perguntas rápidas (só desta vez) para o seu personal conhecer você.</p>
           </>
         )}
-        <Button size="lg" className="mt-6 min-h-12 w-full" disabled={!hydrated || anamnesis === undefined} onClick={() => void start()}>
-          {registered ? "Abrir meu treino" : "Fazer meu cadastro"}
+        <Button size="lg" className="mt-6 min-h-12 w-full" disabled={!ready || busy} onClick={() => void start()} aria-busy={!ready || busy}>
+          {!ready || busy ? <><Loader2 className="size-4 animate-spin" /> Carregando…</> : registered ? "Abrir meu treino" : "Fazer meu cadastro"}
         </Button>
       </div>
     </div>

@@ -137,17 +137,41 @@ await step("convite numa instalação nova: cadastro uma vez só", async () => {
   await q.goto(base + "/convite?nome=Ana%20Lima&email=ana%40exemplo.com", { waitUntil: "networkidle" });
   await q.getByText("Olá, Ana!").waitFor();
   await q.getByText("ana@exemplo.com").waitFor();
+  await q.getByRole("button", { name: "Fazer meu cadastro" }).waitFor();
+  const lw = (await q.getByRole("img", { name: "Coach Osmar Bacchiega" }).boundingBox()).width;
+  if (lw < 245) throw new Error("logo do convite pequena: " + lw);
   await q.screenshot({ path: `${out}/convite.png` });
   await q.getByRole("button", { name: "Fazer meu cadastro" }).click();
   await q.getByRole("progressbar", { name: "Progresso do questionário" }).waitFor();
-  await q.getByRole("img", { name: "Coach Osmar Bacchiega" }).first().waitFor();
+  const ow = (await q.getByRole("img", { name: "Coach Osmar Bacchiega" }).first().boundingBox()).width;
+  if (ow < 210) throw new Error("logo do questionário pequena: " + ow);
   await q.screenshot({ path: `${out}/onboarding-logo.png` });
+  // até a pergunta de experiência: objetivo → desafio → (texto) → foco → experiência
+  await q.getByText("Ganhar músculos").click();
+  await q.getByText("Manter a rotina").click();
+  await q.getByRole("button", { name: "Continuar" }).click();
+  await q.getByRole("radio", { name: "Pernas" }).click();
+  await q.getByText("Avançado", { exact: true }).waitFor();
+  await q.screenshot({ path: `${out}/onboarding-experiencia.png` });
   // simula o fim do questionário e confere que ele não volta
-  await q.evaluate(() => localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify({ goal: "ganhar", challenge: "x", focus: "x", experience: "x", gym: "x", cardio: true, days: [0], time: "19:00", sex: "f", birth: "1990-01-01", heightCm: 165, weightKg: 60, targetKg: 58, completedAt: new Date().toISOString() })));
+  await q.evaluate(() => localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify({ goal: "ganhar", challenge: "x", focus: "x", experience: "avancado", gym: "equipada", cardio: true, days: [0, 3], time: "19:00", sex: "Feminino", birth: "1990-01-01", heightCm: 165, weightKg: 60, targetKg: 58, completedAt: new Date().toISOString() })));
   await q.goto(base + "/perfil", { waitUntil: "networkidle" });
   await q.getByText("Ana Lima").first().waitFor();
   if (await q.getByRole("button", { name: "Refazer anamnese" }).count()) throw new Error("botão de refazer ainda existe");
   if (await q.getByRole("progressbar", { name: "Progresso do questionário" }).count()) throw new Error("questionário voltou");
+  const card = q.getByRole("region", { name: "Minhas respostas do cadastro" });
+  await card.getByText("Avançado").waitFor();
+  await card.getByText("Seg, Qui").waitFor();
+  await q.screenshot({ path: `${out}/perfil-respostas.png`, fullPage: true });
+  // o personal vê as mesmas respostas no perfil do aluno
+  await q.goto(base + "/admin", { waitUntil: "networkidle" });
+  await q.getByRole("button", { name: "Ana Lima", exact: true }).click();
+  const prof = q.getByRole("dialog");
+  await prof.getByText("ana@exemplo.com").waitFor();
+  await prof.getByRole("region", { name: "Respostas do cadastro" }).getByText("Avançado").waitFor();
+  await q.waitForTimeout(400);
+  await q.screenshot({ path: `${out}/admin-perfil-aluno.png`, fullPage: true });
+  await q.keyboard.press("Escape");
   await q.goto(base + "/convite?nome=Ana%20Lima&email=ana%40exemplo.com", { waitUntil: "networkidle" });
   await q.getByText("Você já está cadastrado").waitFor();
   await c2.close();

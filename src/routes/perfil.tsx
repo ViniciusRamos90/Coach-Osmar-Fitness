@@ -9,6 +9,8 @@ import { useStore } from "@/lib/store";
 import { formatDate, formatHeight, formatKg, parseNum } from "@/lib/format";
 import { Button, ConfirmDialog, Field, PageHeader, Panel, SectionTitle } from "@/components/common";
 import { UserAvatar } from "@/components/layout";
+import { useAnamnesis } from "@/components/onboarding";
+import { AnamnesisCard } from "@/components/anamnesis-card";
 
 export const Route = createFileRoute("/perfil")({
   head: () => ({
@@ -28,6 +30,7 @@ function Perfil() {
   const [editing, setEditing] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const { anamnesis } = useAnamnesis();
 
   const rows: [string, string][] = [
     ["Nome completo", p.name],
@@ -65,6 +68,8 @@ function Perfil() {
           <Button variant="outline" onClick={() => setGoalOpen(true)}><Target className="size-4" /> Atualizar objetivo</Button>
         </div>
       </Panel>
+
+      <AnamnesisCard anamnesis={anamnesis} title="Minhas respostas do cadastro" />
 
       <Panel>
         <SectionTitle>Preferências</SectionTitle>

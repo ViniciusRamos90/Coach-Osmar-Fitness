@@ -5,6 +5,7 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { buildCatalog } from "@/lib/local/catalog";
+import { studentRepo } from "@/lib/local/db";
 const EXERCISES = buildCatalog();
 import { FormHost } from "./forms";
 import { LoadingState, Logo } from "./common";
@@ -125,6 +126,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
       goal: p.goal || goalLabel(anamnesis.goal),
     });
   }, [hydrated, anamnesis, data.profile, updateProfile]);
+
+  // As respostas do cadastro ficam no histórico do aluno (o personal vê no painel).
+  useEffect(() => {
+    if (anamnesis) void studentRepo.recordAnamnesis(anamnesis, data.profile.name);
+  }, [anamnesis, data.profile.name]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

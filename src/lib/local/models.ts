@@ -1,4 +1,5 @@
 import type { ExerciseMetadata } from "./metadata";
+import type { Anamnesis } from "@/components/onboarding";
 // Modelos locais da Fase 1 (IndexedDB). Sem dados pessoais obrigatórios.
 export type LoadUnit = "kg" | "lb";
 export type RoutineStatus = "active" | "draft" | "archived";
@@ -70,6 +71,8 @@ export interface Student {
   email?: string;
   /** Quando o personal enviou o convite (ISO). */
   invitedAt?: string;
+  /** Respostas do questionário inicial (feito uma vez, no cadastro). Compõem o perfil do aluno. */
+  anamnesis?: Anamnesis;
   notes?: string;
   createdAt: string;
 }

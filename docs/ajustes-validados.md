@@ -17,8 +17,12 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Ajuste | Protegido por |
 |---|---|
 | Questionário inicial aparece **uma única vez** (no cadastro); não existe "Refazer anamnese" | e2e: `admin.mjs` › "convite numa instalação nova: cadastro uma vez só" |
-| Logo centralizada no topo do questionário, grande e em destaque | e2e: `admin.mjs` › mesmo passo (logo visível) + print `onboarding-logo.png` |
+| Logo centralizada no topo do questionário, grande e em destaque (≥ 216 px de largura; no convite ≥ 250 px) | e2e: `admin.mjs` › "convite numa instalação nova…" (mede a largura) |
 | Link de convite `/convite?nome=…&email=…` mostra boas-vindas e leva ao cadastro | unit: `invite.test.ts` · e2e: `admin.mjs` |
+| Botão "Fazer meu cadastro" mostra "Carregando…" enquanto o app inicia (nunca fica apagado sem explicação) | `convite.tsx` (`ready`) · e2e: `admin.mjs` |
+| Experiência tem a opção **Avançado** | unit: `anamnesis.test.ts` · e2e: `admin.mjs` (tela de experiência) |
+| Respostas do cadastro ficam no histórico do aluno e compõem o perfil (Perfil do aluno + "Ver perfil" no painel) | unit: `anamnesis.test.ts` · e2e: `admin.mjs` |
+| Link online serve a versão otimizada (build de produção), para carregar rápido no celular | `bun run online` |
 
 ## Meu Treino (antes "Meu plano")
 | Ajuste | Protegido por |
