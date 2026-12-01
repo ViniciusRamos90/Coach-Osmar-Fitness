@@ -3,7 +3,7 @@
 // Sobe sozinho: servidor de e-mail falso (2526) + app em modo desenvolvimento (5182) configurado para usá-lo.
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, mkdirSync } from "node:fs";
-import { chromium } from "playwright-core";
+import { launch, mobileContext, desktopContext } from "./_browser.mjs";
 
 const out = process.argv[2] ?? "e2e-out";
 mkdirSync(out, { recursive: true });
@@ -19,8 +19,8 @@ const app = spawn("bun", ["run", "dev", "--port", "5182", "--strictPort"], {
 });
 for (let i = 0; i < 90 && !(await up()); i++) await new Promise((r) => setTimeout(r, 1000));
 
-const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe" });
-const p = await (await b.newContext({ viewport: { width: 1366, height: 900 }, locale: "pt-BR" })).newPage();
+const b = await launch();
+const p = await (await desktopContext(b)).newPage();
 const errors = [];
 p.on("pageerror", (e) => errors.push(String(e)));
 const finish = (code) => { kill(app); kill(sink); process.exit(code); };

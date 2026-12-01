@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { Activity, Dumbbell, Library, ListChecks, Search } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
@@ -127,6 +127,17 @@ export function AppLayout({ children }: { children: ReactNode }) {
       goal: p.goal || goalLabel(anamnesis.goal),
     });
   }, [hydrated, anamnesis, data.profile, updateProfile]);
+
+  // Academia sem sinal: com o app aberto online, baixa em segundo plano todas as telas do aluno,
+  // para a navegação continuar funcionando se a internet cair (o PWA completo virá depois).
+  const router = useRouter();
+  useEffect(() => {
+    if (!hydrated) return;
+    const t = setTimeout(() => {
+      for (const to of ["/treino", "/hoje", "/atividades", "/exercicios", "/corpo", "/perfil"] as const) void router.preloadRoute({ to }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [hydrated, router]);
 
   // As respostas do cadastro ficam no histórico do aluno (o personal vê no painel).
   useEffect(() => {

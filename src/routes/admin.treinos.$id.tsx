@@ -70,6 +70,7 @@ function PlanEditor() {
 
   return (
     <div className="mx-auto max-w-7xl">
+      <h1 className="sr-only">Editar treino: {draft.name || "sem nome"}</h1>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="icon" className="size-11" asChild><Link to="/admin/treinos" aria-label="Voltar aos treinos"><ArrowLeft className="size-5" /></Link></Button>
         <Input aria-label="Nome do treino" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="h-11 min-w-0 flex-1 border-transparent bg-transparent text-xl font-bold shadow-none focus-visible:border-input md:text-2xl" />

@@ -59,6 +59,7 @@ function Corpo() {
 
   return (
     <div className="space-y-5 page-enter">
+      <h1 className="sr-only">Meu corpo</h1>
       <section className="hero rounded-3xl p-6 text-center shadow-float">
         <p className="text-sm text-brand-foreground/75">Peso atual</p>
         <p className="num mt-1 text-6xl font-bold">{formatKg(weight)}</p>

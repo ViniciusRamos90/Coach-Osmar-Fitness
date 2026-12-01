@@ -43,6 +43,19 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Descanso em painel inferior com contagem, +15s e "Pular descanso"; usa o tempo definido pelo personal | e2e: `flow.mjs` + `admin.mjs` (30 s) |
 | Dá para **voltar a um exercício concluído** e **reiniciar exercício** (mantém as cargas) | unit: `session.test.ts` (resetExercise) · e2e: `flow.mjs` |
 
+## Robustez (cenários avançados — `scripts/e2e/cenarios.mjs`, rodam em Chrome, Safari/WebKit e Firefox)
+| Ajuste | Protegido por |
+|---|---|
+| Funciona no **Safari/iPhone** tão rápido quanto no Chrome (biblioteca fica no código, não é copiada para o banco) | unit: `library-merge.test.ts` · e2e: `validar:matriz` (webkit) |
+| Recarregar a página no meio do treino não perde séries nem cargas | cenário "recarregar no meio do treino…" |
+| **Sem internet** (app aberto antes): inicia, registra e conclui o treino; navega por todas as abas | cenários "sem internet…" (versão otimizada) |
+| Dados corrompidos no aparelho não travam o app | cenário "dados corrompidos…" |
+| Toque duplo em "Iniciar", "Novo treino" e "Montar treino" não duplica | cenários "toque duplo…" |
+| 1 ano de histórico (300 treinos) abre em poucos segundos e soma certo | cenário "1 ano de histórico…" |
+| Atualização do app mantém os favoritos de quem já usava | cenário "atualização do app mantém favoritos antigos" |
+| Usável só com teclado; toda tela tem título (h1); acessibilidade sem violações graves (axe) | cenários "só teclado…" e "acessibilidade (axe)…" |
+| Nomes e e-mails longos não estouram a tela (inclusive iPhone SE 320 px) | cenário "nomes e e-mails longos…" + matriz iPhone SE |
+
 ## Exercícios
 | Ajuste | Protegido por |
 |---|---|

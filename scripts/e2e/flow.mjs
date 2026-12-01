@@ -1,8 +1,8 @@
 // End-to-end student flow: create routine -> activate -> start from Hoje -> log sets -> finish.
-import { chromium } from "playwright-core";
+import { launch, mobileContext, desktopContext } from "./_browser.mjs";
 const [base, out] = process.argv.slice(2);
-const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe" });
-const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "pt-BR" });
+const b = await launch();
+const ctx = await mobileContext(b);
 await ctx.addInitScript(() => localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify({ goal: "ganhar", challenge: "x", focus: "x", experience: "x", gym: "x", cardio: true, days: [0, 2, 4], time: "19:00", sex: "m", birth: "1990-01-01", heightCm: 175, weightKg: 80, targetKg: 76, completedAt: "2026-11-30T00:00:00Z" })));
 const p = await ctx.newPage();
 const errors = [];

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, ClipboardList, IdCard, Loader2, Copy, Mail, MessageCircle, MoreVertical, Pencil, Plus, Send, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -34,11 +34,17 @@ function AdminStudents() {
   const [inviting, setInviting] = useState<Student | null>(null);
   const [deleting, setDeleting] = useState<Student | null>(null);
   const [viewing, setViewing] = useState<Student | null>(null);
+  const busy = useRef(false); // toque duplo não cria dois treinos
   if (!students || !routines) return <LoadingState />;
 
   const planOf = (s: Student) => routines.find((r) => ownerOf(r) === s.id);
   /** Abre o treino do aluno; se ele não tiver, cria um já atribuído (não duplica a cada toque). */
   const openPlanFor = async (s: Student) => {
+    if (busy.current) return;
+    busy.current = true;
+    try { await openOrCreate(s); } finally { busy.current = false; }
+  };
+  const openOrCreate = async (s: Student) => {
     const current = planOf(s);
     if (current) { void navigate({ to: "/admin/treinos/$id", params: { id: current.id } }); return; }
     const r = { ...createPlan(planNameFor(s.name), routines.length), studentId: s.id };
@@ -60,12 +66,12 @@ function AdminStudents() {
       {students.length === 0 ? (
         <EmptyState icon={Users} title="Nenhum aluno" description="Cadastre o primeiro aluno para montar o treino dele." action={<Button onClick={() => setEditing("new")}>Novo aluno</Button>} />
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-3">
           {students.map((s) => {
             const plan = planOf(s);
             const isDevice = s.id === LOCAL_STUDENT_ID;
             return (
-              <li key={s.id} className="flex flex-col rounded-2xl bg-card p-4 shadow-card" aria-label={s.name}>
+              <li key={s.id} className="flex min-w-0 flex-col rounded-2xl bg-card p-4 shadow-card" aria-label={s.name}>
                 <div className="flex items-start gap-3">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-foreground" aria-hidden="true">{initials(s.name)}</span>
                   <div className="min-w-0 flex-1">
@@ -74,7 +80,7 @@ function AdminStudents() {
                     <div className="mt-1 flex flex-wrap gap-1">
                       {isDevice && <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-brand"><Smartphone className="size-3" /> Este aparelho</span>}
                       {!isDevice && (s.invitedAt
-                        ? <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-medium text-success"><CheckCircle2 className="size-3" /> Convite enviado {formatDate(s.invitedAt.slice(0, 10))}</span>
+                        ? <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-[#14532d]"><CheckCircle2 className="size-3" /> Convite enviado {formatDate(s.invitedAt.slice(0, 10))}</span>
                         : <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-foreground">Convite pendente</span>)}
                     </div>
                   </div>

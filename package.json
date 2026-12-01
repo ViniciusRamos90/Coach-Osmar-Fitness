@@ -18,7 +18,8 @@
     "e2e:exercicios": "node scripts/e2e/exercicios.mjs http://localhost:8080 e2e-out",
     "e2e:painel": "node scripts/e2e/admin.mjs http://localhost:8080 e2e-out",
     "validar": "node scripts/validar.mjs",
-    "online": "node scripts/online.mjs"
+    "online": "node scripts/online.mjs",
+    "validar:matriz": "node scripts/validar.mjs --matriz"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -95,6 +96,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "axe-core": "^4.14.1",
     "drizzle-kit": "0.x",
     "drizzle-orm": "0.x",
     "eslint": "^9.32.0",

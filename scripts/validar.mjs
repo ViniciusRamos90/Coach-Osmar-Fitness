@@ -1,6 +1,7 @@
 // Validação completa: tipos + testes de lógica + testes no navegador (todas as telas e fluxos).
 // Uso: bun run validar            (sobe um servidor temporário se nenhum estiver rodando)
 //      BASE=http://localhost:5173 bun run validar   (usa um servidor já aberto)
+//      bun run validar:matriz   (tudo de novo no Safari/WebKit e Firefox + telas em 5 aparelhos)
 // Cada ajuste aprovado pelo usuário está listado em docs/ajustes-validados.md com o teste que o protege.
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -40,6 +41,21 @@ try {
   run("Corpo (peso, meta, IMC)", process.execPath, ["scripts/e2e/corpo.mjs", base, OUT]);
   run("Painel do personal + convite", process.execPath, ["scripts/e2e/admin.mjs", base, OUT]);
   run("Convite por e-mail (envio automático)", process.execPath, ["scripts/e2e/email.mjs", OUT]);
+  run("Cenários avançados (offline, recarregar, toque duplo, histórico, relógio, teclado, acessibilidade…)", process.execPath, ["scripts/e2e/cenarios.mjs", base, OUT]);
+  if (process.argv.includes("--matriz")) {
+    for (const engine of ["webkit", "firefox"]) {
+      const env = { ENGINE: engine };
+      run(`[${engine}] Fluxo do aluno`, process.execPath, ["scripts/e2e/flow.mjs", base, OUT], env);
+      run(`[${engine}] Exercícios`, process.execPath, ["scripts/e2e/exercicios.mjs", base, OUT], env);
+      run(`[${engine}] Corpo`, process.execPath, ["scripts/e2e/corpo.mjs", base, OUT], env);
+      run(`[${engine}] Painel + convite`, process.execPath, ["scripts/e2e/admin.mjs", base, OUT], env);
+      run(`[${engine}] Cenários avançados`, process.execPath, ["scripts/e2e/cenarios.mjs", base, OUT], env);
+    }
+    for (const [engine, device] of [["webkit", "iPhone SE"], ["webkit", "iPhone 15"], ["chrome", "Pixel 7"], ["webkit", "iPad Mini"], ["firefox", "desktop"]]) {
+      run(`[${engine} · ${device}] Todas as telas`, process.execPath, ["scripts/e2e/shot.mjs", base, `${OUT}/matriz-${engine}-${device.replace(/\s/g, "_")}`], { ENGINE: engine, DEVICE: device });
+    }
+    run("[webkit · iPhone SE] Cenários avançados", process.execPath, ["scripts/e2e/cenarios.mjs", base, OUT], { ENGINE: "webkit", DEVICE: "iPhone SE" });
+  }
 } finally {
   if (server) {
     if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"], { stdio: "ignore" });

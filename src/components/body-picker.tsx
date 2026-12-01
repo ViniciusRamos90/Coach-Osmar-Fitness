@@ -63,8 +63,7 @@ export function BodyPicker({ counts, onPick }: { counts: Partial<Record<Muscle, 
       {regions.map((r) => (
         <button key={r.m} type="button" onClick={() => onPick(r.m)}
           className={cn("absolute flex min-h-11 flex-col justify-end pb-[3px] text-sm font-semibold text-brand", r.side === "l" ? "left-0 items-start" : "right-0 items-end")}
-          style={{ top: `${((r.y + 12) / 400) * 100}%`, transform: "translateY(-100%)" }}
-          aria-label={`${MUSCLE_LABEL[r.m]}: ${counts[r.m] ?? 0} exercícios`}>
+          style={{ top: `${((r.y + 12) / 400) * 100}%`, transform: "translateY(-100%)" }}>
           <span>{MUSCLE_LABEL[r.m]}</span>
           <span className="text-[11px] font-normal text-muted-foreground">{counts[r.m] ?? 0} exercícios</span>
         </button>

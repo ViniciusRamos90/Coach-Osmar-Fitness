@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, CircleCheck, Clock, Coffee, Dumbbell, Layers, Play, Repeat, RotateCcw, Timer, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -34,6 +34,7 @@ function MeuPlano() {
   const active = useActiveSession();
   const navigate = useNavigate();
   const [viewing, setViewing] = useState<{ routine: Routine; index: number } | null>(null);
+  const starting = useRef(false);
   if (!routines || !sessions || active === undefined) return <LoadingState />;
 
   const next = todayPlan(routines, sessions);
@@ -42,8 +43,10 @@ function MeuPlano() {
   const week = weekSummary(sessions);
   const doneSet = doneThisWeek(sessions);
   const today = new Date().toDateString();
-  const begin = async (s: Parameters<typeof sessionRepo.save>[0]) => {
-    if (await sessionRepo.save(s)) void navigate({ to: "/treino" });
+  const begin = async (s: Parameters<typeof sessionRepo.start>[0]) => {
+    if (starting.current) return; // toque duplo
+    starting.current = true;
+    try { if (await sessionRepo.start(s)) await navigate({ to: "/treino" }); } finally { starting.current = false; }
   };
 
   return (
@@ -62,7 +65,7 @@ function MeuPlano() {
               <span className={isToday ? "font-semibold" : "text-muted-foreground"}>{DAY[i]}</span>
               <span className="num text-lg font-bold">{d.date.getDate()}</span>
               {letters[i] && <span className={cn("text-[10px] font-bold", isToday ? "text-white" : "text-brand")} aria-label={`Treino ${letters[i]}`}>{letters[i]}</span>}
-              <span className={cn("size-1.5 rounded-full", d.trained ? (isToday ? "bg-white" : "bg-success") : isToday ? "bg-white/30" : "bg-border")} aria-label={d.trained ? "Treinou" : "Sem treino"} />
+              <span className={cn("size-1.5 rounded-full", d.trained ? (isToday ? "bg-white" : "bg-success") : isToday ? "bg-white/30" : "bg-border")} role="img" aria-label={d.trained ? "Treinou" : "Sem treino"} />
             </li>
           );
         })}

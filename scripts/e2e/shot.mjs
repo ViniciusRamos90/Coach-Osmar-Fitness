@@ -1,5 +1,5 @@
 // Mobile screenshot + error checker. Usage: node shot.mjs <baseUrl> <outDir> [route ...]
-import { chromium } from "playwright-core";
+import { launch, mobileContext, desktopContext } from "./_browser.mjs";
 import fs from "node:fs";
 
 const [base, out, ...only] = process.argv.slice(2);
@@ -12,10 +12,10 @@ const anamnesis = {
   completedAt: new Date().toISOString(),
 };
 
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+const browser = await launch();
 let problems = 0;
 for (const r of ROUTES) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: "pt-BR" });
+  const ctx = await mobileContext(browser);
   if (r !== "onboarding") {
     await ctx.addInitScript((a) => { localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify(a)); }, anamnesis);
   }

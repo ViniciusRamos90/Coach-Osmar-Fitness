@@ -1,9 +1,10 @@
 // Painel do personal: monta treino A/B com dias e descanso, atribui ao aluno e confere no app do aluno.
-import { chromium } from "playwright-core";
+import { launch, mobileContext, desktopContext, ENGINE } from "./_browser.mjs";
 const [base, out] = process.argv.slice(2);
-const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe" });
-const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, locale: "pt-BR" });
-await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+const b = await launch();
+const ctx = await desktopContext(b);
+// área de transferência: só o Chrome aceita conceder essa permissão (Firefox/WebKit seguem sem ela)
+if (ENGINE === "chrome" || ENGINE === "chromium") await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
 await ctx.addInitScript(() => localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify({ goal: "ganhar", challenge: "x", focus: "x", experience: "x", gym: "x", cardio: true, days: [0], time: "19:00", sex: "m", birth: "1990-01-01", heightCm: 175, weightKg: 80, targetKg: 76, completedAt: "2026-11-30T00:00:00Z" })));
 const p = await ctx.newPage();
 const errors = [];
@@ -141,7 +142,7 @@ await step("app do aluno: treino de hoje é o A, com descanso de 30s", async () 
   await p.waitForURL(/\/hoje/);
 });
 await step("convite numa instalação nova: cadastro uma vez só", async () => {
-  const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "pt-BR" });
+  const c2 = await mobileContext(b);
   const q = await c2.newPage();
   q.on("pageerror", (e) => errors.push(String(e)));
   await q.goto(base + "/convite?nome=Ana%20Lima&email=ana%40exemplo.com", { waitUntil: "networkidle" });

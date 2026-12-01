@@ -6,7 +6,7 @@
 
 ## Quality gate (always)
 - `docs/ajustes-validados.md` lists every adjustment the user approved and the test that protects it. Never regress them.
-- Before handing over or committing any change: run `bun run validar` (types + unit + all browser flows) or ask the `guardiao` agent (`.claude/agents/guardiao.md`). A git pre-commit hook (`.githooks/`, `core.hooksPath`) blocks commits on type or unit-test failures.
+- Before handing over or committing any change: run `bun run validar` (Chrome + advanced scenarios); before a release run `bun run validar:matriz` (also Safari/WebKit, Firefox and 5 device sizes) (types + unit + all browser flows) or ask the `guardiao` agent (`.claude/agents/guardiao.md`). A git pre-commit hook (`.githooks/`, `core.hooksPath`) blocks commits on type or unit-test failures.
 - When the user approves a new adjustment, add a line to `docs/ajustes-validados.md` and a test for it in the same change.
 
 ## Product rules
@@ -24,6 +24,6 @@
 - Onboarding answers are kept in browser storage (`src/components/onboarding.tsx`) under `LOCAL_USER_ID`; move to the database when the backend phase starts.
 - The coach builds plans in `/admin` (no student-side routine editor): a plan is a `Routine` with sessions A/B/C, per-session `weekdays` (0 = Monday) and rest from `REST_OPTIONS` (30/60/90/120 s). "Meu Treino" shows `studentPlan()` — the active routine whose `studentId` is the device student (`LOCAL_STUDENT_ID`; legacy routines without it count as theirs) — and `todayPlan()` picks the session by weekday, falling back to A→B→C rotation when no days are set.
 - Fase 1 local data (routines, catalog, sessions, prefs, students) lives in IndexedDB via Dexie in `src/lib/local/`; pure logic in `routines.ts` is unit-tested — offline-first, no account needed.
-- The licensed exercise library (1,111 items, ids lib-NNNN) is generated into `src/lib/local/library-data.ts`/`library-media.ts` from the user JSON; GIFs are CDN asset pointers in `src/assets/library/`, and missing items are added to IndexedDB on open so favorites survive.
+- The licensed exercise library (1,111 items, ids lib-NNNN) is generated into `src/lib/local/library-data.ts`/`library-media.ts` from the user JSON; GIFs are CDN asset pointers in `src/assets/library/`. The library lives in code (`baseLibrary()` in `db.ts`), NOT in IndexedDB — copying it there froze Safari/iPhone ~18 s on first open. Only user changes (favorites, edited metadata) are stored, in the `exerciseOverrides` table, merged by `mergeOverrides()`.
 - Image resolution for exercises goes through `resolveVisual` in `src/lib/local/exercise-media.ts` (manifest keyed by exercise id, review status defaults to pending) — one place to change images.
 - Tooling: use `bun` (`bun run dev`, `bun run test`); `npx` resolves the wrong binaries here.

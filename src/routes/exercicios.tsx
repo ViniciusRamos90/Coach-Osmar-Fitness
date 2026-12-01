@@ -95,6 +95,7 @@ function Results({ exercises, search, set }: { exercises: Exercise[]; search: Se
 
   return (
     <div className="space-y-3">
+      <h1 className="sr-only">{muscle ? `Exercícios de ${MUSCLE_LABEL[muscle]}` : search.fav ? "Exercícios favoritos" : "Todos os exercícios"}</h1>
       <div className="flex items-center gap-1">
         <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label="Voltar ao mapa do corpo" onClick={() => set({ grupo: undefined, q: undefined, fav: undefined })}><ArrowLeft className="size-5" /></Button>
         <SearchInput value={q} onChange={setQ} placeholder="Buscar exercício…" label="Buscar exercício por nome" autoFocus={focusSearch} />

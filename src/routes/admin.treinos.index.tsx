@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ClipboardList, Copy, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -17,13 +17,18 @@ function AdminPlans() {
   const students = useStudents();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState<Routine | null>(null);
+  const busy = useRef(false); // toque duplo não cria dois treinos
   if (!routines || !students) return <LoadingState />;
 
   const studentName = (r: Routine) => (r.status === "active" ? students.find((s) => s.id === (r.studentId ?? LOCAL_STUDENT_ID))?.name : undefined);
   const list = [...routines].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const create = async () => {
-    const r = createPlan("Novo treino", routines.length);
-    if (await routineRepo.save(r, "Treino criado")) void navigate({ to: "/admin/treinos/$id", params: { id: r.id } });
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const r = createPlan("Novo treino", routines.length);
+      if (await routineRepo.save(r, "Treino criado")) await navigate({ to: "/admin/treinos/$id", params: { id: r.id } });
+    } finally { busy.current = false; }
   };
 
   return (
@@ -50,7 +55,7 @@ function AdminPlans() {
                     <span className="text-xs text-muted-foreground">{r.sessions.map((_, i) => String.fromCharCode(65 + i)).join(" · ")} · {exerciseCount(r)} exercícios</span>
                   </span>
                   <span className="truncate text-xs text-muted-foreground md:flex-1 md:text-sm">{planDaysLabel(r)}</span>
-                  <span className={cn("mt-1 w-fit rounded-full px-2.5 py-0.5 text-xs font-medium md:mt-0", who ? "bg-success/15 text-success" : "bg-surface text-muted-foreground")}>{who ? `Aluno: ${who}` : "Sem aluno"}</span>
+                  <span className={cn("mt-1 w-fit rounded-full px-2.5 py-0.5 text-xs font-medium md:mt-0", who ? "bg-success/12 text-[#14532d]" : "bg-surface text-muted-foreground")}>{who ? `Aluno: ${who}` : "Sem aluno"}</span>
                 </Link>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Opções de ${r.name}`}><MoreVertical className="size-5" /></Button></DropdownMenuTrigger>

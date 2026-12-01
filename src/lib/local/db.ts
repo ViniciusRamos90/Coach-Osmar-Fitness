@@ -3,24 +3,66 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
 import { buildCatalog, buildLibrary } from "./catalog";
 import { resolveVisual } from "./exercise-media";
-import { pendingMigrations, type ExerciseMetadata } from "./metadata";
+import { isLibraryId, migrateMetadata, type ExerciseMetadata } from "./metadata";
 import type { Anamnesis } from "@/components/onboarding";
 import { LOCAL_STUDENT_ID, planNameFor, type Exercise, type Routine, type Student, type UserPreferences, type WorkoutSession } from "./models";
 
+/** Ajustes do usuário sobre um exercício da biblioteca (a biblioteca em si vem do código, não do banco). */
+export interface ExerciseOverride {
+  id: string;
+  isFavorite?: boolean;
+  metadata?: ExerciseMetadata;
+}
+
 // IndexedDB é a fonte local de verdade da Fase 1. Interfaces simples para futura sincronização.
 class LocalDB extends Dexie {
-  exercises!: Table<Exercise, string>;
   routines!: Table<Routine, string>;
   sessions!: Table<WorkoutSession, string>;
   prefs!: Table<UserPreferences, string>;
   students!: Table<Student, string>;
+  exerciseOverrides!: Table<ExerciseOverride, string>;
   constructor() {
     super("treino-local");
     this.version(1).stores({ exercises: "id, name", routines: "id, status, order", sessions: "id, status, startedAt", prefs: "id" });
     // v2: alunos cadastrados pelo personal (painel /admin). O aluno deste aparelho é criado na primeira abertura.
     this.version(2).stores({ students: "id, name" });
-    this.on("populate", (tx) => { void tx.table("exercises").bulkAdd(buildCatalog()); });
+    // v3: a biblioteca (1.145 exercícios) deixa de ser copiada para o banco — copiar travava o Safari/iPhone ~18 s
+    // na primeira abertura. Só os ajustes do usuário (favoritos, metadados editados) ficam guardados.
+    this.version(3).stores({ exerciseOverrides: "id" }).upgrade(async (tx) => {
+      const old = (await tx.table("exercises").toArray()) as Exercise[];
+      const base = new Map(baseLibrary().map((e) => [e.id, e]));
+      const overrides = old.flatMap((e): ExerciseOverride[] => {
+        const o: ExerciseOverride = { id: e.id };
+        if (e.isFavorite) o.isFavorite = true;
+        const b = base.get(e.id);
+        if (e.metadata && b?.metadata && JSON.stringify(e.metadata) !== JSON.stringify(b.metadata)) o.metadata = e.metadata;
+        return Object.keys(o).length > 1 ? [o] : [];
+      });
+      if (overrides.length) await tx.table("exerciseOverrides").bulkPut(overrides);
+    });
+    // v4: remove a cópia antiga da biblioteca (libera espaço no aparelho).
+    this.version(4).stores({ exercises: null });
   }
+}
+
+/** Biblioteca completa, montada uma vez a partir do código (com metadados padrão nos lib-*). */
+let BASE: Exercise[] | null = null;
+export function baseLibrary(): Exercise[] {
+  if (!BASE) {
+    BASE = [...buildCatalog(), ...buildLibrary()]
+      .map((e) => (isLibraryId(e.id) ? { ...e, metadata: migrateMetadata(e.metadata) } : e))
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  }
+  return BASE;
+}
+
+/** Junta a biblioteca do código com os ajustes do usuário. */
+export function mergeOverrides(base: Exercise[], overrides: ExerciseOverride[]): Exercise[] {
+  const byId = new Map(overrides.map((o) => [o.id, o]));
+  return base.map((e) => {
+    const o = byId.get(e.id);
+    return o ? { ...e, ...(o.isFavorite !== undefined ? { isFavorite: o.isFavorite } : {}), ...(o.metadata ? { metadata: o.metadata } : {}) } : e;
+  });
 }
 
 let instance: LocalDB | null = null;
@@ -28,37 +70,19 @@ export function localDB(): LocalDB {
   if (!instance) {
     instance = new LocalDB();
     const db = instance;
-    setTimeout(() => void ensureLibrary(db), 0);
+    setTimeout(() => void ensureDeviceStudent(db), 0);
   }
   return instance;
 }
 
-/** Adiciona exercícios da biblioteca que ainda não existem (preserva favoritos). */
-async function ensureLibrary(db: LocalDB) {
+/** Cria o aluno deste aparelho só se ainda não existir. `add` é atômico: nunca sobrescreve um cadastro
+ *  feito ao mesmo tempo (ex.: o nome vindo do link de convite). */
+async function ensureDeviceStudent(db: LocalDB) {
   try {
-    const have = new Set(await db.exercises.toCollection().primaryKeys());
-    const missing = [...buildCatalog(), ...buildLibrary()].filter((e) => !have.has(e.id));
-    if (missing.length) await db.exercises.bulkPut(missing);
-    await syncLibraryMuscles(db);
-    if (!(await db.students.get(LOCAL_STUDENT_ID))) await db.students.put({ id: LOCAL_STUDENT_ID, name: "Aluno deste aparelho", createdAt: new Date().toISOString() });
-    await migrateLibraryMetadata(db);
-  } catch (e) { console.error("Biblioteca de exercícios não carregada", e); }
-}
-
-/** Aplica correções de grupo muscular da biblioteca a quem já tinha os itens salvos (não toca favoritos). */
-async function syncLibraryMuscles(db: LocalDB) {
-  const want = new Map(buildLibrary().map((e) => [e.id, e.muscleGroups]));
-  const stale = (await db.exercises.where("id").startsWith("lib-").toArray()).filter((e) => {
-    const w = want.get(e.id);
-    return w && w.join() !== e.muscleGroups.join();
-  });
-  if (stale.length) await db.transaction("rw", db.exercises, async () => { for (const e of stale) await db.exercises.update(e.id, { muscleGroups: want.get(e.id)! }); });
-}
-
-/** Migração idempotente: só completa metadados ausentes nos lib-*; não toca favoritos, nomes ou imagens. */
-async function migrateLibraryMetadata(db: LocalDB) {
-  const todo = pendingMigrations(await db.exercises.where("id").startsWith("lib-").toArray());
-  if (todo.length) await db.transaction("rw", db.exercises, async () => { for (const t of todo) await db.exercises.update(t.id, { metadata: t.metadata }); });
+    await db.students.add({ id: LOCAL_STUDENT_ID, name: "Aluno deste aparelho", createdAt: new Date().toISOString() });
+  } catch (e) {
+    if ((e as { name?: string }).name !== "ConstraintError") console.error("Banco local indisponível", e);
+  }
 }
 
 /** Executa uma escrita; em falha mostra erro claro e não indica "salvo". */
@@ -75,12 +99,18 @@ export async function safeWrite(fn: () => Promise<unknown>, okMsg?: string): Pro
 }
 
 export const exerciseRepo = {
-  toggleFavorite: (ex: Exercise) => safeWrite(() => localDB().exercises.update(ex.id, { isFavorite: !ex.isFavorite })),
+  toggleFavorite: (ex: Exercise) => safeWrite(() => localDB().transaction("rw", localDB().exerciseOverrides, async () => {
+    const cur = await localDB().exerciseOverrides.get(ex.id);
+    await localDB().exerciseOverrides.put({ ...cur, id: ex.id, isFavorite: !ex.isFavorite });
+  })),
 };
 
 export const metadataRepo = {
   saveMany: (items: { id: string; metadata: ExerciseMetadata }[], msg?: string) =>
-    safeWrite(() => localDB().transaction("rw", localDB().exercises, async () => { for (const i of items) await localDB().exercises.update(i.id, { metadata: i.metadata }); }), msg),
+    safeWrite(() => localDB().transaction("rw", localDB().exerciseOverrides, async () => {
+      const cur = new Map((await localDB().exerciseOverrides.bulkGet(items.map((i) => i.id))).flatMap((o) => (o ? [[o.id, o] as const] : [])));
+      await localDB().exerciseOverrides.bulkPut(items.map((i) => ({ ...cur.get(i.id), id: i.id, metadata: i.metadata })));
+    }), msg),
 };
 
 export const routineRepo = {
@@ -136,6 +166,11 @@ export const useStudents = () => useLiveQuery(() => localDB().students.orderBy("
 export const sessionRepo = {
   save: (s: WorkoutSession, msg?: string) => safeWrite(() => localDB().sessions.put(s), msg),
   remove: (id: string, msg?: string) => safeWrite(() => localDB().sessions.delete(id), msg),
+  /** Começa um treino só se não houver outro em andamento (atômico: toque duplo não cria dois). */
+  start: (s: WorkoutSession) => safeWrite(() => localDB().transaction("rw", localDB().sessions, async () => {
+    if (await localDB().sessions.where("status").equals("in_progress").count()) return;
+    await localDB().sessions.put(s);
+  })),
 };
 
 export const DEFAULT_PREFS: UserPreferences = { id: "prefs", loadUnit: "kg", theme: "dark", weekStart: "monday", defaultRestSeconds: 90 };
@@ -145,7 +180,7 @@ export const useActiveSession = () =>
   useLiveQuery(async () => (await localDB().sessions.where("status").equals("in_progress").first()) ?? null, []);
 
 export const useExercises = () => useLiveQuery(async () => {
-  const list = await localDB().exercises.orderBy("name").toArray();
+  const list = mergeOverrides(baseLibrary(), await localDB().exerciseOverrides.toArray());
   return list.map((exercise) => ({ ...exercise, imageUrl: resolveVisual(exercise.id)?.src ?? exercise.imageUrl }));
 }, []);
 export const useRoutines = () => useLiveQuery(() => localDB().routines.toArray(), []);
