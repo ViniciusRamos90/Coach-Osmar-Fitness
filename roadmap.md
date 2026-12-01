@@ -13,10 +13,12 @@
 - [x] Hoje vira Meu plano (treino de hoje, treinos do plano, prévia com Iniciar)
 - [x] Corpo com abas Peso / Medidas / Avançado (meta e IMC)
 - [x] Removidas as telas soltas /treinos e /explorar
+- [x] Treino: voltar a exercício concluído e reiniciar exercício
+- [x] Exercícios: mapa do corpo (frente/costas), grade com GIF grande, filtros em painel
+- [x] Corrigidos 40 exercícios da biblioteca no grupo muscular errado (flexora/crucifixo inverso como peito)
+- [x] Atividades: histórico único (treinos do app + atividades registradas), resumo 7/14/28/90 dias
 
 ## Agora — frontend e design (100% mobile)
-- [ ] Exercícios: grade com GIF grande e mapa do corpo
-- [ ] Atividades: visual novo (filtros compactos, estatísticas 7/14/28/90 dias)
 - [ ] App do aluno lê o treino atribuído pelo personal (dias da semana definidos pelo personal na criação)
 - [ ] App instalável (PWA) com os GIFs do treino guardados no aparelho
 - [ ] Painel do personal `/admin` (desktop primeiro, também no celular): alunos, exercícios, montar e atribuir treino
