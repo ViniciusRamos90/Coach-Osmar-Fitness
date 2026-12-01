@@ -1,162 +1,211 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { Dumbbell, Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CalendarCheck, ChevronRight, Clock, Dumbbell, Footprints, Layers, Plus, Trash2, Weight } from "lucide-react";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button, ConfirmDialog, EmptyState, LoadingState, StatusBadge } from "@/components/common";
+import { WorkoutDetails } from "@/components/workouts";
 import { useStore } from "@/lib/store";
-import { inPeriod } from "@/lib/calc";
-import { formatDate } from "@/lib/format";
-import { MUSCLE_GROUPS, STATUS_LABEL, groupLabel, type Workout } from "@/lib/types";
-import { Button, ConfirmDialog, EmptyState, PageHeader, SearchInput, StatusBadge, Tag } from "@/components/common";
-import { NativeSelect } from "@/components/forms";
-import { WorkoutCard, WorkoutDetails } from "@/components/workouts";
+import { parseISODate } from "@/lib/format";
+import { groupLabel, type Workout } from "@/lib/types";
+import { sessionRepo, useExercises, useSessions } from "@/lib/local/db";
+import { buildActivities, groupByMonth, inLastDays, periodStats, setsByExercise, type Activity } from "@/lib/local/history";
+import type { WorkoutSession } from "@/lib/local/models";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/atividades")({
   head: () => ({
     meta: [
       { title: "Atividades — Coach Osmar" },
-      { name: "description", content: "Histórico completo dos seus treinos com filtros por período, grupo e status." },
+      { name: "description", content: "Histórico dos seus treinos e atividades, com resumo por período." },
       { property: "og:title", content: "Atividades — Coach Osmar" },
-      { property: "og:description", content: "Histórico completo dos seus treinos." },
+      { property: "og:description", content: "Histórico dos seus treinos e atividades." },
     ],
   }),
   component: Atividades,
 });
 
 const PERIODS = [
-  { v: "all", l: "Todo o período" },
-  { v: "7", l: "Últimos 7 dias" },
-  { v: "30", l: "Últimos 30 dias" },
-  { v: "90", l: "Últimos 90 dias" },
-];
-const toDays = (p: string) => (p === "all" ? null : Number(p));
+  { v: 7, l: "7 dias" },
+  { v: 14, l: "14 dias" },
+  { v: 28, l: "28 dias" },
+  { v: 90, l: "90 dias" },
+  { v: null, l: "Tudo" },
+] as const;
+const KINDS = [
+  { v: "todos", l: "Todos" },
+  { v: "sessao", l: "Do plano" },
+  { v: "avulso", l: "Outras atividades" },
+] as const;
+
+const fmtMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m} min`);
+const fmtInt = (n: number) => Math.round(n).toLocaleString("pt-BR");
 
 function Atividades() {
-  const { openForm } = useStore();
+  const { data, openForm, deleteWorkout } = useStore();
+  const sessions = useSessions();
+  const [days, setDays] = useState<number | null>(28);
+  const [kind, setKind] = useState<(typeof KINDS)[number]["v"]>("todos");
+  const [viewSession, setViewSession] = useState<WorkoutSession | null>(null);
+  const [viewWorkout, setViewWorkout] = useState<Workout | null>(null);
+  const [deleting, setDeleting] = useState<Activity | null>(null);
+
+  const all = useMemo(() => buildActivities(sessions ?? [], data.workouts), [sessions, data.workouts]);
+  const inPeriod = useMemo(() => inLastDays(all, days), [all, days]);
+  const stats = periodStats(inPeriod);
+  const shown = kind === "todos" ? inPeriod : inPeriod.filter((a) => a.kind === kind);
+  if (!sessions) return <LoadingState />;
+
+  const remove = async () => {
+    if (!deleting) return;
+    if (deleting.kind === "sessao") await sessionRepo.remove(deleting.id, "Treino removido do histórico.");
+    else { deleteWorkout(deleting.id); toast.success("Atividade excluída."); }
+    setDeleting(null); setViewSession(null);
+  };
+
   return (
-    <div className="page-enter">
-      <PageHeader
-        title="Atividades"
-        description="Histórico dos seus treinos."
-        action={<Button onClick={() => openForm({ kind: "workout" })}><Plus className="size-4" /> Novo treino</Button>}
-      />
-      <WorkoutsTab />
+    <div className="space-y-4 page-enter">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Atividades</h1>
+          <p className="text-sm text-muted-foreground">Tudo o que você treinou.</p>
+        </div>
+        <Button className="min-h-11" onClick={() => openForm({ kind: "workout" })}><Plus className="size-4" /> Registrar</Button>
+      </div>
+
+      <div className="grid grid-cols-5 gap-1 rounded-full bg-card p-1 shadow-card" role="group" aria-label="Período">
+        {PERIODS.map((p) => (
+          <button key={p.l} type="button" aria-pressed={days === p.v} onClick={() => setDays(p.v)}
+            className={cn("min-h-10 rounded-full text-xs font-semibold transition-colors", days === p.v ? "bg-brand text-brand-foreground" : "text-muted-foreground hover:text-foreground")}>
+            {p.l}
+          </button>
+        ))}
+      </div>
+
+      <section className="grid grid-cols-2 gap-2" aria-label="Resumo do período">
+        <Stat icon={CalendarCheck} label="Treinos" value={String(stats.count)} hint={`${stats.activeDays} ${stats.activeDays === 1 ? "dia ativo" : "dias ativos"}`} />
+        <Stat icon={Clock} label="Tempo total" value={fmtMinutes(stats.minutes)} />
+        <Stat icon={Layers} label="Séries" value={fmtInt(stats.sets)} />
+        <Stat icon={Weight} label="Volume" value={`${fmtInt(stats.volume)} kg`} hint="carga × repetições" />
+      </section>
+
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Tipo de atividade">
+        {KINDS.map((k) => (
+          <button key={k.v} type="button" aria-pressed={kind === k.v} onClick={() => setKind(k.v)}
+            className={cn("inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium shadow-card", kind === k.v ? "bg-primary text-primary-foreground" : "bg-card hover:bg-elevated")}>
+            {k.l}
+          </button>
+        ))}
+      </div>
+
+      {shown.length === 0 ? (
+        all.length === 0 ? (
+          <EmptyState icon={Dumbbell} title="Nenhuma atividade ainda" description="Os treinos que você concluir no app aparecem aqui. Você também pode registrar outras atividades, como corrida ou futebol."
+            action={<Button asChild><Link to="/hoje">Ir para o plano</Link></Button>} />
+        ) : (
+          <EmptyState icon={Dumbbell} title="Nada neste período" description="Escolha um período maior ou outro tipo de atividade." action={<Button variant="outline" onClick={() => { setDays(null); setKind("todos"); }}>Ver tudo</Button>} />
+        )
+      ) : (
+        groupByMonth(shown).map((g) => (
+          <section key={g.key} aria-label={g.label}>
+            <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{g.label}</h2>
+            <ul className="space-y-2">
+              {g.items.map((a) => (
+                <li key={a.id}>
+                  <ActivityRow a={a} onOpen={() => (a.kind === "sessao" ? setViewSession(a.session) : setViewWorkout(a.workout))} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+
+      <SessionDetails session={viewSession} onClose={() => setViewSession(null)} onDelete={() => { const a = all.find((x) => x.id === viewSession?.id); if (a) setDeleting(a); }} />
+      <WorkoutDetails workout={viewWorkout} onClose={() => setViewWorkout(null)} onEdit={(w) => { setViewWorkout(null); openForm({ kind: "workout", initial: w }); }} />
+      <ConfirmDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}
+        title={deleting?.kind === "sessao" ? "Remover treino do histórico?" : "Excluir atividade?"}
+        description={deleting ? `"${deleting.name}" será removido e deixará de contar nas estatísticas.` : ""}
+        onConfirm={() => void remove()} />
     </div>
   );
 }
 
-function WorkoutsTab() {
-  const { data, openForm, deleteWorkout } = useStore();
-  const [period, setPeriod] = useState("all");
-  const [group, setGroup] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [q, setQ] = useState("");
-  const [sort, setSort] = useState("date-desc");
-  const [viewing, setViewing] = useState<Workout | null>(null);
-  const [deleting, setDeleting] = useState<Workout | null>(null);
-
-  const list = useMemo(() => {
-    const r = data.workouts.filter(
-      (w) =>
-        inPeriod(w.date, toDays(period)) &&
-        (group === "all" || w.muscleGroups.includes(group as Workout["muscleGroups"][number])) &&
-        (status === "all" || w.status === status) &&
-        w.name.toLowerCase().includes(q.trim().toLowerCase()),
-    );
-    const [k, dir] = sort.split("-");
-    const m = dir === "asc" ? 1 : -1;
-    return r.sort((a, b) => (k === "date" ? (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) : a.durationMinutes - b.durationMinutes) * m);
-  }, [data.workouts, period, group, status, q, sort]);
-
-  const filtered = period !== "all" || group !== "all" || status !== "all" || q !== "";
-  const clear = () => { setPeriod("all"); setGroup("all"); setStatus("all"); setQ(""); };
-
+function Stat({ icon: Icon, label, value, hint }: { icon: typeof Clock; label: string; value: string; hint?: string }) {
   return (
-    <div className="space-y-4">
-      <div className="grid gap-2 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
-        <SearchInput value={q} onChange={setQ} placeholder="Buscar treino…" label="Buscar por nome do treino" />
-        <NativeSelect aria-label="Período" value={period} onChange={(e) => setPeriod(e.target.value)}>
-          {PERIODS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}
-        </NativeSelect>
-        <NativeSelect aria-label="Grupo muscular" value={group} onChange={(e) => setGroup(e.target.value)}>
-          <option value="all">Todos os grupos</option>
-          {MUSCLE_GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
-        </NativeSelect>
-        <NativeSelect aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="all">Todos os status</option>
-          {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </NativeSelect>
-        <NativeSelect aria-label="Ordenar" value={sort} onChange={(e) => setSort(e.target.value)}>
-          <option value="date-desc">Mais recentes</option>
-          <option value="date-asc">Mais antigos</option>
-          <option value="duration-desc">Maior duração</option>
-          <option value="duration-asc">Menor duração</option>
-        </NativeSelect>
-      </div>
-      {filtered && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>{list.length} resultado(s) com filtros ativos</span>
-          <Button variant="link" size="sm" className="h-auto p-0" onClick={clear}>Limpar filtros</Button>
-        </div>
-      )}
-
-      {list.length === 0 ? (
-        data.workouts.length === 0 ? (
-          <EmptyState icon={Dumbbell} title="Nenhum treino registrado" description="Registre sua primeira sessão para começar o histórico." action={<Button onClick={() => openForm({ kind: "workout" })}>Novo treino</Button>} />
-        ) : (
-          <EmptyState icon={Dumbbell} title="Nenhum resultado para os filtros" description="Ajuste ou limpe os filtros para ver mais treinos." action={<Button variant="outline" onClick={clear}>Limpar filtros</Button>} />
-        )
-      ) : (
-        <>
-          <div className="grid gap-3 md:hidden">
-            {list.map((w) => (
-              <WorkoutCard key={w.id} workout={w} onView={() => setViewing(w)} onEdit={() => openForm({ kind: "workout", initial: w })} onDelete={() => setDeleting(w)} />
-            ))}
-          </div>
-          <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
-            <table className="w-full text-sm">
-              <thead className="bg-surface text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Data</th>
-                  <th className="px-4 py-3 font-medium">Treino</th>
-                  <th className="px-4 py-3 font-medium">Grupo</th>
-                  <th className="px-4 py-3 font-medium">Duração</th>
-                  <th className="px-4 py-3 font-medium">Calorias</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 text-right font-medium">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {list.map((w) => (
-                  <tr key={w.id} className="transition-colors hover:bg-elevated/50">
-                    <td className="px-4 py-3 tabular">{formatDate(w.date)}</td>
-                    <td className="px-4 py-3 font-medium">{w.name}</td>
-                    <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{w.muscleGroups.map((g) => <Tag key={g}>{groupLabel(g)}</Tag>)}</div></td>
-                    <td className="px-4 py-3 tabular">{w.durationMinutes} min</td>
-                    <td className="px-4 py-3 tabular">{w.estimatedCalories != null ? `${w.estimatedCalories} kcal` : "—"}</td>
-                    <td className="px-4 py-3"><StatusBadge status={w.status} /></td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" aria-label={`Ver detalhes de ${w.name}`} onClick={() => setViewing(w)}><Eye className="size-4" /></Button>
-                        <Button variant="ghost" size="icon" aria-label={`Editar ${w.name}`} onClick={() => openForm({ kind: "workout", initial: w })}><Pencil className="size-4" /></Button>
-                        <Button variant="ghost" size="icon" aria-label={`Excluir ${w.name}`} className="text-destructive hover:text-destructive" onClick={() => setDeleting(w)}><Trash2 className="size-4" /></Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-
-      <WorkoutDetails workout={viewing} onClose={() => setViewing(null)} onEdit={(w) => { setViewing(null); openForm({ kind: "workout", initial: w }); }} />
-      <ConfirmDialog
-        open={!!deleting}
-        onOpenChange={(o) => !o && setDeleting(null)}
-        title="Excluir treino?"
-        description={deleting ? `"${deleting.name}" de ${formatDate(deleting.date)} será removido.` : ""}
-        onConfirm={() => { if (deleting) { deleteWorkout(deleting.id); toast.success("Treino excluído."); } setDeleting(null); }}
-      />
+    <div className="rounded-2xl bg-card p-3 shadow-card">
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-3.5" aria-hidden="true" />{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
     </div>
+  );
+}
+
+function ActivityRow({ a, onOpen }: { a: Activity; onOpen: () => void }) {
+  const d = parseISODate(a.date);
+  const wd = d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+  return (
+    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl bg-card p-3 text-left shadow-card transition-colors hover:bg-elevated">
+      <span className={cn("flex size-12 shrink-0 flex-col items-center justify-center rounded-xl leading-none", a.kind === "sessao" ? "bg-brand text-brand-foreground" : "bg-surface text-brand")}>
+        <span className="text-lg font-bold">{d.getDate()}</span>
+        <span className="text-[10px] uppercase">{wd}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{a.name}</span>
+        <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />{fmtMinutes(a.minutes)}</span>
+          {a.kind === "sessao" ? (
+            <>
+              <span className="inline-flex items-center gap-1"><Layers className="size-3.5" />{a.sets} séries</span>
+              {a.volume > 0 && <span className="inline-flex items-center gap-1"><Weight className="size-3.5" />{fmtInt(a.volume)} kg</span>}
+            </>
+          ) : (
+            <span className="inline-flex items-center gap-1"><Footprints className="size-3.5" />{a.workout.muscleGroups.length ? a.workout.muscleGroups.map(groupLabel).join(", ") : "Atividade registrada"}</span>
+          )}
+        </span>
+      </span>
+      {a.kind === "avulso" && a.workout.status !== "concluido" ? <StatusBadge status={a.workout.status} /> : <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+    </button>
+  );
+}
+
+function SessionDetails({ session, onClose, onDelete }: { session: WorkoutSession | null; onClose: () => void; onDelete: () => void }) {
+  const exercises = useExercises();
+  const byId = new Map((exercises ?? []).map((e) => [e.id, e]));
+  const groups = session ? setsByExercise(session) : [];
+  const start = session ? new Date(session.startedAt) : null;
+  const minutes = session?.endedAt ? Math.max(1, Math.round((new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime()) / 60000)) : 0;
+  return (
+    <Dialog open={!!session} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        {session && start && (
+          <>
+            <DialogHeader className="text-left">
+              <DialogTitle className="pr-6">{session.name}</DialogTitle>
+              <DialogDescription>
+                {start.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })} · {start.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · {fmtMinutes(minutes)}
+              </DialogDescription>
+            </DialogHeader>
+            {groups.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma série registrada.</p> : (
+              <ul className="space-y-3">
+                {groups.map((g) => (
+                  <li key={g.exerciseId} className="rounded-xl bg-surface p-3">
+                    <p className="font-semibold leading-snug">{byId.get(g.exerciseId)?.name ?? "Exercício"}</p>
+                    <ol className="mt-2 space-y-1 text-sm">
+                      {g.logs.map((l) => (
+                        <li key={l.id} className="flex items-center gap-3">
+                          <span className={cn("flex size-7 items-center justify-center rounded-md text-xs font-bold text-white", l.status === "done" ? "bg-success" : "bg-muted-foreground/50")}>{l.setNumber}ª</span>
+                          {l.status === "done" ? <span className="tabular-nums">{l.reps} reps × {l.load} {l.loadUnit}</span> : <span className="text-muted-foreground">Pulada</span>}
+                        </li>
+                      ))}
+                    </ol>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={onDelete}><Trash2 className="size-4" /> Remover do histórico</Button>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

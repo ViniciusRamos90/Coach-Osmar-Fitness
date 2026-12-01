@@ -86,6 +86,7 @@ export const routineRepo = {
 
 export const sessionRepo = {
   save: (s: WorkoutSession, msg?: string) => safeWrite(() => localDB().sessions.put(s), msg),
+  remove: (id: string, msg?: string) => safeWrite(() => localDB().sessions.delete(id), msg),
 };
 
 export const DEFAULT_PREFS: UserPreferences = { id: "prefs", loadUnit: "kg", theme: "dark", weekStart: "monday", defaultRestSeconds: 90 };

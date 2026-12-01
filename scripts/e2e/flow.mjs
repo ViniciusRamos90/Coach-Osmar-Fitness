@@ -74,5 +74,18 @@ await step("concluir treino", async () => {
 });
 await p.waitForTimeout(800);
 await p.screenshot({ path: `${out}/flow-fim.png`, fullPage: true });
+await step("Atividades mostra o treino concluído com as séries", async () => {
+  await p.goto(base + "/atividades", { waitUntil: "networkidle" });
+  await p.getByRole("button", { name: /Treino A · Sessão A/ }).first().click();
+  const d = p.getByRole("dialog");
+  await d.getByText("Supino Reto (barra)").waitFor();
+  await d.getByText(/40 kg/).first().waitFor();
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: `${out}/flow-atividade-detalhe.png` });
+  await p.keyboard.press("Escape");
+  const treinos = await p.getByRole("region", { name: "Resumo do período" }).textContent();
+  if (!/Treinoss*1/.test(treinos)) throw new Error("resumo: " + treinos);
+  await p.screenshot({ path: `${out}/flow-atividades.png`, fullPage: true });
+});
 console.log(errors.length ? "console errors:\n  " + errors.join("\n  ") : "no console errors");
 await b.close();
