@@ -171,13 +171,12 @@ function StudentFields({ current, onDone }: { current: Student | null; onDone: (
 }
 
 function InviteDialog({ student, onClose }: { student: Student | null; onClose: () => void }) {
-  // Sem servidor o app não envia e-mail sozinho: abre o Gmail/WhatsApp com tudo pronto e o personal aperta Enviar.
-  // Por isso só marcamos "enviado" quando ele confirma.
-  const [opened, setOpened] = useState<string | null>(null);
-  useEffect(() => setOpened(null), [student?.id]);
+  // Layout original (escolhido pelo usuário). O app não envia e-mail sozinho nesta fase: abre o e-mail/WhatsApp
+  // com a mensagem pronta, então só marcamos "enviado" quando o personal confirma.
+  const [asked, setAsked] = useState(false);
+  useEffect(() => setAsked(false), [student?.id]);
   const msg = student ? inviteMessage(typeof window === "undefined" ? "" : window.location.origin, student) : null;
   const confirmSent = () => { if (student) void studentRepo.save({ ...student, invitedAt: new Date().toISOString() }, "Convite marcado como enviado"); onClose(); };
-  const noEmail = !student?.email;
   return (
     <Dialog open={!!student} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -185,39 +184,29 @@ function InviteDialog({ student, onClose }: { student: Student | null; onClose: 
           <DialogTitle>Convidar {student?.name.split(" ")[0]}</DialogTitle>
           <DialogDescription>O aluno recebe o link para abrir o app no celular e fazer o cadastro.</DialogDescription>
         </DialogHeader>
-        {student && msg && (opened ? (
-          <div className="space-y-4">
-            <p className="rounded-xl bg-surface p-3 text-sm">
-              {opened} <strong>Confira e aperte "Enviar" lá.</strong> O app não envia sozinho nesta fase.
-            </p>
-            <p className="text-sm font-semibold">Você conseguiu enviar o convite?</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button className="min-h-11" onClick={confirmSent}><CheckCircle2 className="size-4" /> Sim, enviei</Button>
-              <Button variant="outline" className="min-h-11" onClick={() => setOpened(null)}>Não, tentar de outro jeito</Button>
-            </div>
-          </div>
-        ) : (
+        {student && msg && (
           <div className="space-y-3">
             <p className="text-sm">Para: <strong>{student.email || "sem e-mail cadastrado"}</strong></p>
-            <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-surface p-3 font-sans text-xs text-muted-foreground">{msg.body}</pre>
-            <Button asChild className={cn("min-h-12 w-full", noEmail && "pointer-events-none opacity-50")}>
-              <a href={msg.gmail} target="_blank" rel="noreferrer" onClick={() => setOpened("Abrimos o Gmail em outra aba com o e-mail pronto (se pedir, entre na sua conta).")}><Mail className="size-4" /> Abrir no Gmail</a>
-            </Button>
+            <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-xl bg-surface p-3 font-sans text-xs text-muted-foreground">{msg.body}</pre>
             <div className="grid gap-2 sm:grid-cols-3">
-              <Button asChild variant="outline" className={cn("min-h-11", noEmail && "pointer-events-none opacity-50")}>
-                <a href={msg.mailto} onClick={() => setOpened("Tentamos abrir o seu programa de e-mail com a mensagem pronta. Se nada abriu, use \"Abrir no Gmail\".")}><Mail className="size-4" /> Outro e-mail</a>
+              <Button asChild className={cn("min-h-11", !student.email && "pointer-events-none opacity-50")}>
+                <a href={msg.mailto} onClick={() => { setAsked(true); toast.success("Abrindo seu e-mail com o convite pronto."); }}><Mail className="size-4" /> Enviar por e-mail</a>
               </Button>
               <Button asChild variant="outline" className="min-h-11">
-                <a href={msg.whatsapp} target="_blank" rel="noreferrer" onClick={() => setOpened("Abrimos o WhatsApp com a mensagem pronta: escolha o contato do aluno.")}><MessageCircle className="size-4" /> WhatsApp</a>
+                <a href={msg.whatsapp} target="_blank" rel="noreferrer" onClick={() => setAsked(true)}><MessageCircle className="size-4" /> WhatsApp</a>
               </Button>
-              <Button variant="outline" className="min-h-11" onClick={() => {
-                void navigator.clipboard?.writeText(`${msg.subject}\n\n${msg.body}`).then(() => toast.success("Mensagem copiada. Cole no e-mail ou WhatsApp do aluno."), () => toast.error("Não deu para copiar. Selecione o texto acima."));
-                setOpened("Copiamos a mensagem: cole no e-mail ou WhatsApp do aluno.");
-              }}><Copy className="size-4" /> Copiar mensagem</Button>
+              <Button variant="outline" className="min-h-11" onClick={() => { void navigator.clipboard?.writeText(msg.link).then(() => toast.success("Link do convite copiado."), () => toast.error("Não deu para copiar o link.")); setAsked(true); }}><Copy className="size-4" /> Copiar link</Button>
             </div>
-            <p className="text-xs text-muted-foreground">Nesta fase o convite sai pelo seu Gmail ou WhatsApp. O envio automático pelo próprio app chega junto com o servidor.</p>
+            {asked && (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface p-3 text-sm">
+                <span className="flex-1">Você conseguiu enviar o convite?</span>
+                <Button size="sm" className="min-h-10" onClick={confirmSent}><CheckCircle2 className="size-4" /> Sim, enviei</Button>
+                <Button size="sm" variant="ghost" className="min-h-10" onClick={() => setAsked(false)}>Ainda não</Button>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">Nesta fase o convite sai pelo seu e-mail ou WhatsApp. Quando o app tiver servidor, o cadastro ficará liberado só para o e-mail convidado.</p>
           </div>
-        ))}
+        )}
       </DialogContent>
     </Dialog>
   );

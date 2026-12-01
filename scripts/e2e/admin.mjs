@@ -38,23 +38,23 @@ await step("novo aluno exige e-mail válido", async () => {
   await p.getByLabel("E-mail").fill("Maria@Exemplo.com");
   await p.getByRole("button", { name: "Salvar" }).click();
 });
-await step("convite: Gmail pronto e só marca enviado quando o personal confirma", async () => {
+await step("convite: layout original e só marca enviado quando o personal confirma", async () => {
   const d = p.getByRole("dialog");
   await d.getByText("Convidar Maria").waitFor();
-  const gmail = await d.getByRole("link", { name: "Abrir no Gmail" }).getAttribute("href");
-  if (!gmail.startsWith("https://mail.google.com/mail/?view=cm&fs=1&to=maria%40exemplo.com&su=") || !decodeURIComponent(gmail).includes("/convite?nome=Maria")) throw new Error("gmail " + gmail);
-  const mailto = await d.getByRole("link", { name: "Outro e-mail" }).getAttribute("href");
-  if (!mailto.startsWith("mailto:maria%40exemplo.com?subject=")) throw new Error("mailto " + mailto);
+  const mailto = await d.getByRole("link", { name: "Enviar por e-mail" }).getAttribute("href");
+  if (!mailto.startsWith("mailto:maria%40exemplo.com?subject=") || !decodeURIComponent(mailto).includes("/convite?nome=Maria")) throw new Error("mailto " + mailto);
+  await d.getByRole("link", { name: "WhatsApp" }).waitFor();
+  await d.getByRole("button", { name: "Copiar link" }).waitFor();
   await p.waitForTimeout(500);
   await p.screenshot({ path: `${out}/admin-convite.png` });
-  // fechar sem confirmar NÃO marca como enviado (era o erro: e-mail não chegava e aparecia "enviado")
-  await d.getByRole("button", { name: "Copiar mensagem" }).click();
+  // fechar sem confirmar NÃO marca como enviado (o e-mail pode não ter saído)
+  await d.getByRole("button", { name: "Copiar link" }).click();
   await d.getByText("Você conseguiu enviar o convite?").waitFor();
   await p.keyboard.press("Escape");
   await p.waitForTimeout(400);
   if (await p.getByText(/Convite enviado/).count()) throw new Error("marcou como enviado sem confirmação");
   await p.getByRole("listitem", { name: "Maria Souza" }).getByRole("button", { name: "Convidar" }).click();
-  await p.getByRole("dialog").getByRole("button", { name: "Copiar mensagem" }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Copiar link" }).click();
   await p.screenshot({ path: `${out}/admin-convite-confirmar.png` });
   await p.getByRole("button", { name: "Sim, enviei" }).click();
   await p.getByText(/Convite enviado/).waitFor();

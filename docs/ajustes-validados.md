@@ -58,7 +58,7 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Descanso entre séries só com as opções **30s, 60s, 90s, 120s** | `REST_OPTIONS` em `models.ts` · e2e: `admin.mjs` |
 | Dias da semana por treino (A, B, C…), um treino por dia | unit: `routines.test.ts` › "painel do personal" |
 | Cadastro do aluno com **e-mail obrigatório** (validado) e **convite** por e-mail/WhatsApp/link | unit: `invite.test.ts` · e2e: `admin.mjs` |
-| Convite abre o **Gmail** pronto (funciona sem programa de e-mail); só marca "Convite enviado" quando o personal **confirma** que enviou | unit: `invite.test.ts` · e2e: `admin.mjs` › "convite: Gmail pronto e só marca enviado…" |
+| Janela de convite no **layout original** (Enviar por e-mail · WhatsApp · Copiar link — o usuário não quis o "Abrir no Gmail"); só marca "Convite enviado" quando o personal **confirma** que enviou | e2e: `admin.mjs` › "convite: layout original e só marca enviado…" |
 | "Montar treino" cria **um só** treino, já atribuído; depois vira "Editar treino" | e2e: `admin.mjs` › "montar treino cria um só…" |
 | Renomear o aluno renomeia o treino automático dele ("Treino de Ana") | e2e: `admin.mjs` › mesmo passo |
 | Escolher treino mostra de quem é cada treino (sem confundir treino com aluno) | e2e: `admin.mjs` › "escolher treino mostra de quem é cada treino" |
