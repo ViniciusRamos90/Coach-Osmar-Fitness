@@ -1,11 +1,15 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* Fontes dentro do app (sem Google, funcionam offline): Saira = títulos e números; Onest = texto. */
+@import "@fontsource-variable/saira/wdth.css";
+@import "@fontsource-variable/onest/wght.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Saira Variable", "Onest Variable", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -47,7 +51,7 @@
 :root {
   --radius: 0.75rem;
   /* Light theme; brand colors sampled from the Coach Osmar logo: wine #7d1919, navy #131258. */
-  --background: #f3f4f8;
+  --background: #f1f2f7;
   --surface: #eceef4;
   --card: #ffffff;
   --elevated: #f6f7fa;
@@ -77,7 +81,9 @@
   --chart-3: #1f9d55;
   --chart-4: #c98a04;
   --chart-5: #c0392b;
-  --shadow-card: 0 1px 2px rgb(19 18 88 / 6%), 0 6px 18px -10px rgb(19 18 88 / 18%);
+  --shadow-card: 0 0 0 1px rgb(19 18 88 / 5%), 0 1px 2px rgb(19 18 88 / 5%), 0 8px 24px -14px rgb(19 18 88 / 22%);
+  --shadow-float: 0 0 0 1px rgb(19 18 88 / 6%), 0 12px 32px -12px rgb(19 18 88 / 30%);
+  --brand-deep: #0a0936;
 }
 
 @layer base {
@@ -87,8 +93,15 @@
   html {
     color-scheme: light;
   }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-stretch: 92%;
+    letter-spacing: -0.01em;
+  }
   body {
     background-color: var(--color-background);
+    background-image: radial-gradient(60rem 30rem at 50% -10rem, rgb(19 18 88 / 6%), transparent 70%);
+    background-repeat: no-repeat;
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -116,7 +129,73 @@
 }
 
 @utility page-enter {
-  animation: page-in 200ms ease-out;
+  animation: page-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  /* filhos diretos entram em cascata (efeito "carregando dados") */
+  & > * {
+    animation: page-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  & > *:nth-child(2) { animation-delay: 40ms; }
+  & > *:nth-child(3) { animation-delay: 80ms; }
+  & > *:nth-child(4) { animation-delay: 120ms; }
+  & > *:nth-child(5) { animation-delay: 160ms; }
+  & > *:nth-child(n + 6) { animation-delay: 200ms; }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-stretch: 92%;
+  letter-spacing: -0.01em;
+}
+
+/* Números de destaque (carga, peso, cronômetro): Saira, largura técnica, algarismos alinhados. */
+@utility num {
+  font-family: var(--font-display);
+  font-stretch: 88%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+@utility shadow-float {
+  box-shadow: var(--shadow-float);
+}
+
+/* Bloco azul-marinho "tech": degradê, grade fina e brilho vinho. */
+@utility hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--brand-foreground);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(125 25 25 / 55%) 0%, transparent 55%),
+    radial-gradient(80% 60% at 0% 100%, rgb(70 68 190 / 35%) 0%, transparent 60%),
+    linear-gradient(160deg, var(--brand) 0%, var(--brand-deep) 100%);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 6%) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 6%) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(180deg, black 0%, transparent 85%);
+  }
+}
+
+/* Vidro fosco para barras fixas. */
+@utility glass {
+  background-color: rgb(255 255 255 / 78%);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+}
+
+/* Rótulo de seção: caixa alta, espaçado, com traço vinho. */
+@utility eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 @keyframes page-in {

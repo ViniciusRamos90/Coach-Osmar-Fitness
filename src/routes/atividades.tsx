@@ -67,7 +67,7 @@ function Atividades() {
     <div className="space-y-4 page-enter">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Atividades</h1>
+          <h1 className="text-4xl font-bold tracking-tight">Atividades</h1>
           <p className="text-sm text-muted-foreground">Tudo o que você treinou.</p>
         </div>
         <Button className="min-h-11" onClick={() => openForm({ kind: "workout" })}><Plus className="size-4" /> Registrar</Button>
@@ -76,7 +76,7 @@ function Atividades() {
       <div className="grid grid-cols-5 gap-1 rounded-full bg-card p-1 shadow-card" role="group" aria-label="Período">
         {PERIODS.map((p) => (
           <button key={p.l} type="button" aria-pressed={days === p.v} onClick={() => setDays(p.v)}
-            className={cn("min-h-10 rounded-full text-xs font-semibold transition-colors", days === p.v ? "bg-brand text-brand-foreground" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("min-h-10 rounded-full text-xs font-semibold transition-colors", days === p.v ? "hero shadow-float" : "text-muted-foreground hover:text-foreground")}>
             {p.l}
           </button>
         ))}
@@ -92,7 +92,7 @@ function Atividades() {
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Tipo de atividade">
         {KINDS.map((k) => (
           <button key={k.v} type="button" aria-pressed={kind === k.v} onClick={() => setKind(k.v)}
-            className={cn("inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium shadow-card", kind === k.v ? "bg-primary text-primary-foreground" : "bg-card hover:bg-elevated")}>
+            className={cn("inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium shadow-card", kind === k.v ? "bg-brand text-brand-foreground shadow-[0_6px_14px_-8px_rgb(19_18_88/80%)]" : "bg-card hover:bg-elevated")}>
             {k.l}
           </button>
         ))}
@@ -108,7 +108,7 @@ function Atividades() {
       ) : (
         groupByMonth(shown).map((g) => (
           <section key={g.key} aria-label={g.label}>
-            <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{g.label}</h2>
+            <h2 className="eyebrow mb-2 text-muted-foreground">{g.label}</h2>
             <ul className="space-y-2">
               {g.items.map((a) => (
                 <li key={a.id}>
@@ -134,7 +134,7 @@ function Stat({ icon: Icon, label, value, hint }: { icon: typeof Clock; label: s
   return (
     <div className="rounded-2xl bg-card p-3 shadow-card">
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-3.5" aria-hidden="true" />{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+      <p className="num mt-1 text-3xl font-bold">{value}</p>
       {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
     </div>
   );

@@ -30,7 +30,7 @@ function AdminPlans() {
     <div className="mx-auto max-w-5xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Treinos</h1>
+          <h1 className="text-4xl font-bold tracking-tight">Treinos</h1>
           <p className="text-sm text-muted-foreground">Monte o treino com os dias da semana e atribua a um aluno.</p>
         </div>
         <Button className="min-h-11" onClick={() => void create()}><Plus className="size-4" /> Novo treino</Button>

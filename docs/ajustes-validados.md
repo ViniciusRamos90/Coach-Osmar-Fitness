@@ -10,6 +10,10 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 |---|---|
 | App 100% celular: nenhuma tela com erro no console nem conteúdo saindo da tela (390 px) | e2e: `shot.mjs` (todas as rotas) |
 | Tema claro com as cores da logo: vinho `#7d1919` (botões) e azul-marinho `#131258` (cabeçalho) | revisão visual + `src/styles.css` |
+| Visual "laboratório de performance": fontes **Saira** (títulos e números) + **Onest** (texto), dentro do app (sem Google, funcionam offline) | e2e: `corpo.mjs` (confere as fontes) |
+| Blocos azul-marinho "tech" (`hero`: degradê + grade fina + brilho vinho) no treino de hoje, peso, tela de treino, painel | revisão visual + `styles.css` (`@utility hero`) |
+| Cabeçalho de vidro fosco com a logo solta; menu inferior flutuante com item ativo em **vinho** | e2e: `corpo.mjs` (menu ativo vinho) + `shot.mjs` |
+| Regra de cor: **seleção/filtro = azul-marinho**; **ação principal e menu ativo = vinho** | revisão visual |
 | Sem login nesta fase; dados ficam no aparelho; nada de financeiro | AGENTS.md (regra de produto) |
 | Menu do aluno com 4 itens: Meu Treino, Atividades, Exercícios, Corpo (Rotinas saiu) | e2e: `shot.mjs` + `admin.mjs` |
 

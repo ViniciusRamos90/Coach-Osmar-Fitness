@@ -26,7 +26,7 @@ export function PageHeader({ title, description, action }: { title: string; desc
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
+        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {action}
@@ -37,24 +37,24 @@ export function PageHeader({ title, description, action }: { title: string; desc
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-base font-semibold tracking-tight">{children}</h2>
+      <h2 className="eyebrow flex items-center gap-2 text-muted-foreground"><span className="h-3 w-1 rounded-full bg-primary" aria-hidden="true" />{children}</h2>
       {action}
     </div>
   );
 }
 
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn("rounded-xl border bg-card p-4 shadow-card md:p-5", className)}>{children}</section>;
+  return <section className={cn("rounded-2xl bg-card p-4 shadow-card md:p-5", className)}>{children}</section>;
 }
 
 export function MetricCard({ label, value, hint, icon: Icon, accent }: { label: string; value: ReactNode; hint?: ReactNode; icon?: LucideIcon; accent?: boolean }) {
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-card">
+    <div className="rounded-2xl bg-card p-4 shadow-card">
       <div className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
         <span>{label}</span>
         {Icon && <Icon className={cn("size-4", accent && "text-primary")} aria-hidden="true" />}
       </div>
-      <div className={cn("mt-2 text-xl font-semibold tabular md:text-2xl", accent && "text-primary")}>{value}</div>
+      <div className={cn("num mt-2 text-2xl font-bold md:text-3xl", accent && "text-primary")}>{value}</div>
       {hint && <div className="mt-1 truncate text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
@@ -62,11 +62,11 @@ export function MetricCard({ label, value, hint, icon: Icon, accent }: { label: 
 
 export function EmptyState({ icon: Icon, title, description, action }: { icon: LucideIcon; title: string; description: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed bg-surface px-6 py-10 text-center">
-      <div className="mb-3 rounded-full bg-elevated p-3">
-        <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-brand/15 bg-card/60 px-6 py-10 text-center">
+      <div className="mb-3 rounded-2xl bg-brand/5 p-3 ring-1 ring-brand/10">
+        <Icon className="size-6 text-brand" aria-hidden="true" />
       </div>
-      <p className="font-medium">{title}</p>
+      <p className="font-display text-lg font-semibold">{title}</p>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -132,8 +132,8 @@ export function Chip({ active, onClick, children }: { active?: boolean; onClick:
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-sm transition-colors duration-150",
-        active ? "border-primary bg-primary text-primary-foreground" : "bg-surface text-muted-foreground hover:bg-elevated hover:text-foreground",
+        "inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm font-medium transition-all duration-150 active:scale-[0.97]",
+        active ? "bg-brand text-brand-foreground shadow-[0_6px_14px_-8px_rgb(19_18_88/80%)]" : "bg-card text-muted-foreground shadow-card hover:text-foreground",
       )}
     >
       {children}

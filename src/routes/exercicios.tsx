@@ -57,7 +57,7 @@ function Landing({ exercises, set }: { exercises: Exercise[]; set: (p: Partial<S
   const favs = exercises.filter((e) => e.isFavorite).length;
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Exercícios</h1>
+      <h1 className="text-4xl font-bold tracking-tight">Exercícios</h1>
       <SearchInput value="" onChange={(v) => set({ grupo: "todos", q: v })} placeholder="Buscar exercício…" label="Buscar exercício por nome" />
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={() => set({ grupo: "todos" })} className="flex min-h-14 items-center justify-between rounded-2xl bg-card px-4 text-left shadow-card hover:bg-elevated">
@@ -175,7 +175,7 @@ function Results({ exercises, search, set }: { exercises: Exercise[]; search: Se
 function Pill({ active, onClick, children, pressed }: { active: boolean; onClick: () => void; children: React.ReactNode; pressed?: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={pressed ? active : undefined}
-      className={cn("inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium shadow-card transition-colors", active ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-elevated")}>
+      className={cn("inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium shadow-card transition-colors", active ? "bg-brand text-brand-foreground shadow-[0_6px_14px_-8px_rgb(19_18_88/80%)]" : "bg-card text-foreground hover:bg-elevated")}>
       {children}
     </button>
   );

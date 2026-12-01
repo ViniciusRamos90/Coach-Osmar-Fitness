@@ -48,7 +48,7 @@ function Convite() {
           </>
         ) : (
           <>
-            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-brand text-brand-foreground"><Dumbbell className="size-7" /></span>
+            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl hero shadow-float"><Dumbbell className="size-7" /></span>
             <h1 className="mt-4 text-2xl font-bold">{first ? `Olá, ${first}!` : "Bem-vindo!"}</h1>
             <p className="mt-2 text-sm text-muted-foreground">Você foi convidado pelo Coach Osmar Bacchiega para usar o app de treinos.</p>
             {invite?.email && <p className="mt-3 rounded-xl bg-surface px-3 py-2 text-sm">Acesso liberado para <strong>{invite.email}</strong></p>}

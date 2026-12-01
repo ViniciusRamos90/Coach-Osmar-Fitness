@@ -51,7 +51,7 @@ function AdminStudents() {
     <div className="mx-auto max-w-5xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Alunos</h1>
+          <h1 className="text-4xl font-bold tracking-tight">Alunos</h1>
           <p className="text-sm text-muted-foreground">Cadastre o aluno, envie o convite e monte o treino dele.</p>
         </div>
         <Button className="min-h-11" onClick={() => setEditing("new")}><UserPlus className="size-4" /> Novo aluno</Button>

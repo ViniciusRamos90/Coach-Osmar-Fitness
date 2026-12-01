@@ -21,7 +21,9 @@ const NAV = [
 export function UserAvatar({ name, size = "md" }: { name: string; size?: "md" | "lg" }) {
   const initials = name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
   return (
-    <span className={size === "lg" ? "flex size-16 items-center justify-center rounded-full border-2 border-primary bg-elevated text-xl font-semibold" : "flex size-9 items-center justify-center rounded-full border-2 border-white/70 bg-white text-sm font-semibold text-brand"} aria-hidden="true">
+    <span className={size === "lg"
+      ? "hero flex size-16 items-center justify-center rounded-2xl font-display text-2xl font-bold"
+      : "hero flex size-9 items-center justify-center rounded-xl font-display text-sm font-bold"} aria-hidden="true">
       {initials || "?"}
     </span>
   );
@@ -30,18 +32,18 @@ export function UserAvatar({ name, size = "md" }: { name: string; size?: "md" | 
 function AppHeader({ onSearch }: { onSearch: () => void }) {
   const { data } = useStore();
   return (
-    <header className="sticky top-0 z-30 bg-brand text-brand-foreground shadow-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
-        <Link to="/hoje" aria-label="Coach Osmar — início" className="rounded-lg bg-white px-2 py-1">
-          <Logo className="h-8" />
+    <header className="glass sticky top-0 z-30 border-b border-brand/8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+        <Link to="/hoje" aria-label="Coach Osmar — início" className="-ml-1 rounded-lg p-1">
+          <Logo className="h-10" />
         </Link>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={onSearch} aria-label="Busca rápida (Ctrl+K)" className="text-brand-foreground/80 hover:bg-white/10 hover:text-brand-foreground">
-            <Search className="size-4" />
+        <div className="flex items-center gap-1.5">
+          <Button variant="ghost" size="icon" onClick={onSearch} aria-label="Busca rápida (Ctrl+K)" className="size-10 rounded-xl text-brand hover:bg-brand/5 sm:w-auto sm:px-3">
+            <Search className="size-[18px]" />
             <span className="hidden sm:inline">Buscar</span>
-            <kbd className="hidden rounded border border-white/30 px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
+            <kbd className="hidden rounded border border-brand/20 px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
           </Button>
-          <Link to="/perfil" aria-label="Abrir meu perfil" className="rounded-full transition-opacity hover:opacity-80">
+          <Link to="/perfil" aria-label="Abrir meu perfil" className="rounded-xl transition-transform active:scale-95">
             <UserAvatar name={data.profile.name} />
           </Link>
         </div>
@@ -52,18 +54,17 @@ function AppHeader({ onSearch }: { onSearch: () => void }) {
 
 function BottomNavigation() {
   return (
-    <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgb(19_18_88/0.15)]">
-      <ul className="mx-auto grid max-w-xl grid-cols-4">
+    <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <ul className="glass mx-auto grid max-w-md grid-cols-4 gap-1 rounded-[1.4rem] p-1.5 shadow-float">
         {NAV.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <Link
               to={to}
-              className="group relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground data-[status=active]:text-primary"
+              className="group flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold text-muted-foreground transition-all duration-200 hover:text-brand data-[status=active]:bg-primary data-[status=active]:text-primary-foreground data-[status=active]:shadow-[0_8px_18px_-10px_rgb(125_25_25/90%)]"
             >
               {({ isActive }) => (
                 <>
-                  <span className={isActive ? "absolute top-0 h-0.5 w-8 rounded-full bg-primary" : "hidden"} aria-hidden="true" />
-                  <Icon className={isActive ? "size-5 scale-110 transition-transform" : "size-5 transition-transform"} strokeWidth={isActive ? 2.5 : 1.75} aria-hidden="true" />
+                  <Icon className="size-5 transition-transform duration-200 group-active:scale-90" strokeWidth={isActive ? 2.4 : 1.8} aria-hidden="true" />
                   <span>{label}</span>
                 </>
               )}
@@ -153,7 +154,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       {pathname !== "/treino" && <AppHeader onSearch={() => setSearchOpen(true)} />}
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pb-32 pt-5">{children}</main>
       {pathname !== "/treino" && <BottomNavigation />}
       <FormHost />
       <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} />

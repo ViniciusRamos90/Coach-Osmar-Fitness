@@ -50,7 +50,7 @@ function MeuPlano() {
     <div className="space-y-5 page-enter">
       <div>
         <p className="text-sm text-muted-foreground">{todayLabel()}</p>
-        <h1 className="text-2xl font-bold tracking-tight">Meu Treino</h1>
+        <h1 className="text-4xl font-bold tracking-tight">Meu Treino</h1>
         {plan && <p className="text-sm text-muted-foreground">{plan.name} · {plural(plan.sessions.filter((s) => s.exercises.length).length, "treino", "treinos")} · montado pelo seu personal</p>}
       </div>
 
@@ -58,9 +58,9 @@ function MeuPlano() {
         {week.days.map((d, i) => {
           const isToday = d.date.toDateString() === today;
           return (
-            <li key={i} className={cn("flex flex-col items-center gap-1 rounded-xl py-2 text-xs shadow-card", isToday ? "bg-brand text-brand-foreground" : "bg-card")}>
+            <li key={i} className={cn("flex flex-col items-center gap-1 rounded-xl py-2 text-xs shadow-card", isToday ? "hero shadow-float" : "bg-card")}>
               <span className={isToday ? "font-semibold" : "text-muted-foreground"}>{DAY[i]}</span>
-              <span className="text-base font-semibold">{d.date.getDate()}</span>
+              <span className="num text-lg font-bold">{d.date.getDate()}</span>
               {letters[i] && <span className={cn("text-[10px] font-bold", isToday ? "text-white" : "text-brand")} aria-label={`Treino ${letters[i]}`}>{letters[i]}</span>}
               <span className={cn("size-1.5 rounded-full", d.trained ? (isToday ? "bg-white" : "bg-success") : isToday ? "bg-white/30" : "bg-border")} aria-label={d.trained ? "Treinou" : "Sem treino"} />
             </li>
@@ -69,7 +69,7 @@ function MeuPlano() {
       </ul>
 
       {active ? (
-        <section className="rounded-2xl bg-brand p-4 text-brand-foreground shadow-card">
+        <section className="hero rounded-3xl p-5 shadow-float">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-foreground/70">Treino em andamento</p>
           <h2 className="mt-1 text-xl font-bold">{active.name}</h2>
           <p className="text-sm text-brand-foreground/80">{active.setLogs.filter((l) => l.status === "done").length} séries registradas</p>
@@ -81,16 +81,16 @@ function MeuPlano() {
           <p className="mt-2 text-sm">Próximo treino: <strong>{letter(next.index)} · {next.routine.sessions[next.index]!.name}</strong> {next.inDays === 1 ? "amanhã" : `em ${next.inDays} dias`}.</p>
           <div className="mt-4 flex gap-2">
             <Button variant="outline" className="min-h-12 flex-1" onClick={() => setViewing(next)}>Ver treino</Button>
-            <Button className="min-h-12 flex-1 bg-brand hover:bg-brand/90" onClick={() => void begin(startSession(next.routine, next.index))}><Play className="size-4 fill-current" /> Treinar mesmo assim</Button>
+            <Button className="min-h-12 flex-1 bg-brand shadow-[inset_0_1px_0_rgb(255_255_255/14%),0_8px_18px_-10px_rgb(19_18_88/85%)] hover:bg-brand/90" onClick={() => void begin(startSession(next.routine, next.index))}><Play className="size-4 fill-current" /> Treinar mesmo assim</Button>
           </div>
         </section>
       ) : next ? (
-        <section className="rounded-2xl bg-brand p-4 text-brand-foreground shadow-card">
+        <section className="hero rounded-3xl p-5 shadow-float">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-foreground/70">Treino de hoje</p>
           <div className="mt-1 flex items-center gap-3">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-xl font-bold text-brand">{letter(next.index)}</span>
+            <span className="num flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-3xl font-bold text-brand shadow-[0_8px_20px_-8px_rgb(0_0_0/50%)]">{letter(next.index)}</span>
             <div className="min-w-0">
-              <h2 className="truncate text-xl font-bold">{next.routine.sessions[next.index]!.name}</h2>
+              <h2 className="truncate text-2xl font-bold">{next.routine.sessions[next.index]!.name}</h2>
               <p className="text-sm text-brand-foreground/80">{plural(next.routine.sessions[next.index]!.exercises.length, "exercício", "exercícios")} · ~{estimateMinutes(next.routine.sessions[next.index]!.exercises)} min</p>
             </div>
           </div>
@@ -178,7 +178,7 @@ function WorkoutPreview({ viewing, disabled, onClose, onStart }: { viewing: { ro
           })}
         </ul>
         {viewing && (
-          <Button size="lg" className="sticky bottom-0 min-h-12 w-full bg-brand hover:bg-brand/90" disabled={disabled} onClick={() => { onClose(); onStart(viewing); }}>
+          <Button size="lg" className="sticky bottom-0 min-h-12 w-full bg-brand shadow-[inset_0_1px_0_rgb(255_255_255/14%),0_8px_18px_-10px_rgb(19_18_88/85%)] hover:bg-brand/90" disabled={disabled} onClick={() => { onClose(); onStart(viewing); }}>
             <Play className="size-4 fill-current" /> {disabled ? "Há um treino em andamento" : `Iniciar ${letter(viewing.index)}`}
           </Button>
         )}
@@ -188,5 +188,5 @@ function WorkoutPreview({ viewing, disabled, onClose, onStart }: { viewing: { ro
 }
 
 function Stat({ label, value }: { label: string; value: string | number }) {
-  return <div className="rounded-xl bg-surface p-3"><p className="text-xl font-semibold">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>;
+  return <div className="rounded-xl bg-surface p-3"><p className="num text-2xl font-bold">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>;
 }

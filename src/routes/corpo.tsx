@@ -59,9 +59,9 @@ function Corpo() {
 
   return (
     <div className="space-y-5 page-enter">
-      <section className="rounded-2xl bg-brand p-5 text-center text-brand-foreground shadow-card">
+      <section className="hero rounded-3xl p-6 text-center shadow-float">
         <p className="text-sm text-brand-foreground/75">Peso atual</p>
-        <p className="mt-1 text-4xl font-bold tabular">{formatKg(weight)}</p>
+        <p className="num mt-1 text-6xl font-bold">{formatKg(weight)}</p>
         <p className="text-sm text-brand-foreground/75">{lastW ? `Atualizado em ${formatDate(lastW.date)}` : "Peso informado no início"}</p>
         <Button className="mt-4 min-h-11 bg-white text-brand hover:bg-white/90" onClick={() => openForm({ kind: "measurement" })}><Plus className="size-4" /> Registrar peso ou medidas</Button>
       </section>
@@ -69,16 +69,16 @@ function Corpo() {
       <Tabs defaultValue="peso">
         <TabsList className="grid h-12 w-full grid-cols-3 rounded-full bg-card p-1 shadow-card">
           {TABS.map((t) => (
-            <TabsTrigger key={t.v} value={t.v} className="h-full rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{t.l}</TabsTrigger>
+            <TabsTrigger key={t.v} value={t.v} className="h-full rounded-full font-semibold data-[state=active]:bg-brand data-[state=active]:text-brand-foreground data-[state=active]:shadow-[0_6px_14px_-8px_rgb(19_18_88/80%)]">{t.l}</TabsTrigger>
           ))}
         </TabsList>
 
         <TabsContent value="peso" className="mt-4 space-y-4">
           <Panel>
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div><p className="text-xs text-muted-foreground"><span className="mr-1 inline-block size-2 rounded-full bg-primary" />Atual</p><p className="mt-1 text-xl font-bold tabular text-primary">{formatKg(weight)}</p></div>
-              <div><p className="text-xs text-muted-foreground"><span className="mr-1 inline-block size-2 rounded-full bg-brand" />Meta</p><p className="mt-1 text-xl font-bold tabular text-brand">{target ? formatKg(target) : "—"}</p></div>
-              <div><p className="text-xs text-muted-foreground">Até a meta</p><p className="mt-1 text-xl font-bold tabular">{toGoal == null ? "—" : `${formatNumber(Math.abs(toGoal))} kg`}</p></div>
+              <div><p className="text-xs text-muted-foreground"><span className="mr-1 inline-block size-2 rounded-full bg-primary" />Atual</p><p className="num mt-1 text-2xl font-bold text-primary">{formatKg(weight)}</p></div>
+              <div><p className="text-xs text-muted-foreground"><span className="mr-1 inline-block size-2 rounded-full bg-brand" />Meta</p><p className="num mt-1 text-2xl font-bold text-brand">{target ? formatKg(target) : "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Até a meta</p><p className="num mt-1 text-2xl font-bold">{toGoal == null ? "—" : `${formatNumber(Math.abs(toGoal))} kg`}</p></div>
             </div>
             <p className="mt-3 text-center text-xs text-muted-foreground">Início: {formatKg(profile.initialWeightKg)} · variação {diff > 0 ? "+" : ""}{formatNumber(diff)} kg</p>
           </Panel>
@@ -99,7 +99,7 @@ function Corpo() {
                 return (
                   <div key={f.key} className="rounded-xl bg-surface p-3">
                     <div className="text-xs text-muted-foreground">{f.label}</div>
-                    <div className="mt-1 text-lg font-semibold tabular">{cur != null ? `${formatNumber(cur)} ${f.unit}` : "—"}</div>
+                    <div className="num mt-1 text-xl font-bold">{cur != null ? `${formatNumber(cur)} ${f.unit}` : "—"}</div>
                     <div className="text-xs text-muted-foreground">
                       {d != null ? `${d > 0 ? "+" : ""}${formatNumber(d)} ${f.unit} vs. anterior` : date ? formatDate(date) : "Sem registro"}
                     </div>

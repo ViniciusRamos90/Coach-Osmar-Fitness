@@ -24,5 +24,19 @@ await p.screenshot({ path: `${out}/corpo-medidas.png`, fullPage: true });
 await p.getByRole("tab", { name: "Avançado" }).click();
 check("IMC calculado (78,5 / 1,75²)", await p.getByText(/25,6 kg\/m²/).isVisible());
 await p.screenshot({ path: `${out}/corpo-avancado.png`, fullPage: true });
+// identidade visual: Saira nos títulos/números, Onest no texto, sem fontes do Google, menu flutuante com item ativo vinho
+const look = await p.evaluate(() => {
+  const nav = document.querySelector('nav[aria-label="Navegação principal"] a[data-status="active"]');
+  return {
+    h: getComputedStyle(document.querySelector("section p.num") ?? document.body).fontFamily,
+    body: getComputedStyle(document.body).fontFamily,
+    google: [...document.querySelectorAll("link")].some((l) => /fonts.googleapis/.test(l.href)),
+    navActive: nav ? getComputedStyle(nav).backgroundColor : "",
+  };
+});
+check("números em Saira", /Saira/.test(look.h));
+check("texto em Onest", /Onest/.test(look.body));
+check("sem fontes do Google", !look.google);
+check("menu ativo em vinho", look.navActive === "rgb(125, 25, 25)");
 console.log(errors.length ? "console errors:\n  " + errors.join("\n  ") : "no console errors");
 await b.close();

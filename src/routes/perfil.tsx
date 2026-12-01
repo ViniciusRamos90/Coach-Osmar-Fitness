@@ -84,7 +84,7 @@ function Perfil() {
         </div>
       </Panel>
 
-      <Link to="/admin" className="flex min-h-14 items-center gap-3 rounded-2xl bg-brand p-4 text-brand-foreground shadow-card hover:bg-brand/90">
+      <Link to="/admin" className="hero flex min-h-14 items-center gap-3 rounded-2xl p-4 shadow-float transition-transform active:scale-[0.99]">
         <ClipboardList className="size-5" aria-hidden="true" />
         <span className="flex-1"><span className="block font-semibold">Painel do personal</span><span className="text-xs text-brand-foreground/75">Alunos, montar e atribuir treinos</span></span>
         <ChevronRight className="size-5" aria-hidden="true" />

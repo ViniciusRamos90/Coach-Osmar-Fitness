@@ -66,8 +66,8 @@ function LiveWorkout() {
   };
 
   return (
-    <div className="-mx-4 -mt-6 pb-28 page-enter">
-      <div className="flex items-center gap-2 bg-brand px-2 pb-4 pt-2 text-brand-foreground">
+    <div className="-mx-4 -mt-5 pb-28 page-enter">
+      <div className="hero flex items-center gap-2 px-2 pb-6 pt-2">
         <Button variant="ghost" size="icon" className="size-11 text-brand-foreground hover:bg-white/10 hover:text-brand-foreground" asChild>
           <Link to="/hoje" aria-label="Voltar para Meu Treino"><ArrowLeft className="size-5" /></Link>
         </Button>
@@ -226,7 +226,7 @@ function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet
           return (
             <li key={n} className={cn("grid grid-cols-[3rem_1fr_auto_6rem_2.5rem] items-center gap-x-2 rounded-xl", skipped && "opacity-50")}>
               <span className={cn("flex h-12 items-center justify-center rounded-lg text-base font-bold text-white", done ? "bg-success" : n === pending ? "bg-brand" : "bg-brand/70")}>{n}ª</span>
-              <span className="text-xl font-bold tabular-nums">{repRange(p)}</span>
+              <span className="num text-2xl font-bold">{repRange(p)}</span>
               <span className="text-lg text-muted-foreground" aria-hidden="true">×</span>
               <input aria-label={`Carga série ${n} (${unit})`} inputMode="decimal" placeholder="0" value={loadOf(n)} disabled={!!log}
                 onChange={(e) => setLoads({ ...loads, [n]: e.target.value.replace(/[^\d.,]/g, "") })}
@@ -243,7 +243,7 @@ function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet
       {pending !== null && (
         <div className="mt-3 flex gap-2">
           <Button className="h-12 flex-1 bg-brand text-base hover:bg-brand/90" onClick={() => doSet(pending)}>Finalizar série {pending}</Button>
-          <Button className="size-12 bg-brand hover:bg-brand/90" onClick={doAll} aria-label="Finalizar todas as séries"><CheckCheck className="size-5" /></Button>
+          <Button className="size-12 bg-brand shadow-[inset_0_1px_0_rgb(255_255_255/14%),0_8px_18px_-10px_rgb(19_18_88/85%)] hover:bg-brand/90" onClick={doAll} aria-label="Finalizar todas as séries"><CheckCheck className="size-5" /></Button>
         </div>
       )}
       {pending === null && (
@@ -265,7 +265,7 @@ function RestSheet({ left, total, onAdd, onSkip }: { left: number; total: number
       <div className="mx-auto w-full max-w-xl rounded-t-3xl bg-card px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
         <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />
         <p className="text-center text-xl font-semibold">Descanso</p>
-        <p role="timer" aria-live="polite" className="my-4 text-center text-7xl font-bold tabular-nums text-brand">{left}</p>
+        <p role="timer" aria-live="polite" className="num my-4 text-center text-8xl font-bold text-brand">{left}</p>
         <div className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
           <div className="h-full rounded-full bg-brand transition-[width] duration-1000 ease-linear" style={{ width: `${total ? (left / total) * 100 : 0}%` }} />
         </div>
