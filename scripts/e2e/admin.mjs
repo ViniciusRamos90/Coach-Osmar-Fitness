@@ -88,18 +88,35 @@ await step("novo treino abre o editor", async () => {
   await p.getByRole("button", { name: "Novo treino" }).first().click();
   await p.getByLabel("Nome do treino", { exact: true }).fill("Plano Teste");
 });
-await step("treino A: supino, descanso 30s, dia de hoje", async () => {
+await step("treino A: padrão de séries/repetições/descanso aparece antes de ter exercícios", async () => {
+  const cfg = p.getByRole("group", { name: "Configuração do treino A" });
+  await cfg.getByRole("button", { name: "Diminuir séries padrão do treino A" }).click(); // 3 → 2
+  await cfg.getByLabel("Repetições mínimas padrão do treino A", { exact: true }).fill("10");
+  await cfg.getByLabel("Repetições máximas padrão do treino A", { exact: true }).fill("15");
+  await cfg.getByRole("radiogroup", { name: "Descanso entre exercícios do treino A" }).getByRole("radio", { name: "90s" }).click();
+  if ((await cfg.getByLabel("Séries padrão do treino A", { exact: true }).inputValue()) !== "2") throw new Error("séries padrão não mudou");
+});
+await step("treino A: supino herda o padrão, descanso 30s entre séries, dia de hoje", async () => {
   await p.getByLabel("Buscar exercício na biblioteca").fill("supino reto");
   await p.getByRole("button", { name: "Adicionar Supino Reto (barra)" }).click();
-  await p.getByRole("radio", { name: "30s" }).click();
-  if ((await p.getByRole("radio", { name: "30s" }).getAttribute("aria-checked")) !== "true") throw new Error("30s não marcado");
+  const n = "Supino Reto (barra)";
+  if ((await p.getByLabel(`Séries de ${n}`, { exact: true }).inputValue()) !== "2") throw new Error("séries não herdou o padrão");
+  if ((await p.getByLabel(`Repetições mínimas de ${n}`, { exact: true }).inputValue()) !== "10" || (await p.getByLabel(`Repetições máximas de ${n}`, { exact: true }).inputValue()) !== "15") throw new Error("repetições não herdaram o padrão");
+  const rest = p.getByRole("radiogroup", { name: `Descanso de ${n}` }).getByRole("radio", { name: "30s" });
+  await rest.click();
+  if ((await rest.getAttribute("aria-checked")) !== "true") throw new Error("30s não marcado");
+  await p.getByRole("button", { name: `Aumentar séries de ${n}` }).click();
+  await p.getByRole("button", { name: `Diminuir séries de ${n}` }).click();
+  if ((await p.getByLabel(`Séries de ${n}`, { exact: true }).inputValue()) !== "2") throw new Error("botões − e + não funcionam");
+  await p.getByLabel("Buscar exercício na biblioteca").fill("supino inclinado");
+  await p.getByRole("button", { name: "Adicionar Supino Inclinado (barra)" }).click();
   await p.getByRole("group", { name: "Dias do treino A" }).getByRole("button", { name: new RegExp("^" + DAYS[today]) }).click();
 });
 await step("treino B: rosca, descanso 120s, amanhã", async () => {
   await p.getByRole("button", { name: "Treino B" }).click();
   await p.getByLabel("Buscar exercício na biblioteca").fill("rosca direta");
   await p.locator("aside ul li button").first().click();
-  await p.getByRole("radio", { name: "120s" }).click();
+  await p.getByRole("radiogroup", { name: /^Descanso de / }).getByRole("radio", { name: "120s" }).click();
   await p.getByRole("group", { name: "Dias do treino B" }).getByRole("button", { name: new RegExp("^" + DAYS[tomorrow]) }).click();
 });
 await step("atribuir ao aluno deste aparelho", async () => {
@@ -124,7 +141,7 @@ await step("celular: editor usável", async () => {
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   if (overflow) throw new Error("conteúdo saindo da tela");
 });
-await step("app do aluno: treino de hoje é o A, com descanso de 30s", async () => {
+await step("app do aluno: treino de hoje é o A, 30s entre séries e 90s entre exercícios", async () => {
   await p.goto(base + "/hoje", { waitUntil: "networkidle" });
   await p.getByText("Treino de hoje").waitFor();
   await p.getByText("Plano Teste · 2 treinos").waitFor();
@@ -135,6 +152,14 @@ await step("app do aluno: treino de hoje é o A, com descanso de 30s", async () 
   await p.getByLabel("Concluir série 1").click();
   const t = Number(await p.getByRole("timer").textContent());
   if (!(t >= 28 && t <= 30)) throw new Error("descanso " + t);
+  await p.getByRole("button", { name: "Pular descanso" }).click();
+  await p.getByLabel("Concluir série 2").click();
+  await p.getByText("Descanso até o próximo exercício").waitFor();
+  const t2 = Number(await p.getByRole("timer").textContent());
+  if (!(t2 >= 88 && t2 <= 90)) throw new Error("descanso entre exercícios " + t2);
+  await p.waitForTimeout(1500);
+  if (!(await p.getByRole("dialog", { name: "Descanso" }).isVisible())) throw new Error("descanso entre exercícios fechou sozinho");
+  await p.screenshot({ path: `${out}/admin-aluno-descanso-entre.png` });
   await p.getByRole("button", { name: "Pular descanso" }).click();
   await p.locator("header, div").getByRole("button", { name: "Opções do treino" }).click();
   await p.getByRole("menuitem", { name: "Cancelar treino" }).click();

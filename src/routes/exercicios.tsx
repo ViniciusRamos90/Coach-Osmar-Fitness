@@ -67,8 +67,8 @@ function Landing({ exercises, set }: { exercises: Exercise[]; set: (p: Partial<S
           <span><span className="flex items-center gap-1 font-semibold"><Star className="size-4 fill-primary text-primary" /> Favoritos</span><span className="text-xs text-muted-foreground">{favs} salvos</span></span><ChevronRight className="size-4 text-muted-foreground" />
         </button>
       </div>
-      <section className="rounded-2xl bg-card p-3 shadow-card">
-        <p className="mb-1 text-sm font-semibold">Toque no músculo</p>
+      <section className="hero rounded-2xl p-3 shadow-card">
+        <p className="mb-2 text-sm font-semibold text-white">Toque no músculo</p>
         <BodyPicker counts={counts} onPick={(m) => set({ grupo: m })} />
       </section>
     </div>

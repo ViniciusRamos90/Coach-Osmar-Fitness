@@ -19,9 +19,20 @@ await step("tela inicial com mapa", async () => {
   await p.waitForTimeout(400);
   await p.screenshot({ path: `${out}/ex-mapa.png`, fullPage: true });
 });
+const imgOk = () => p.evaluate(() => { const i = document.querySelector('img[src^="/body/"]'); return !!i && i.complete && i.naturalWidth > 500; });
+await step("mapa anatômico (imagem) com os grupos da frente", async () => {
+  await p.waitForFunction(() => { const i = document.querySelector('img[src="/body/frente.webp"]'); return i && i.complete && i.naturalWidth > 500; });
+  for (const g of ["Ombros", "Peito", "Bíceps", "Oblíquos", "Abdutores", "Quadríceps", "Cardio", "Abdômen", "Antebraços", "Adutores"]) {
+    const n = Number((await p.getByRole("button", { name: new RegExp(`^${g}\\s*\\d+ exercícios$`) }).innerText()).match(/(\d+) exerc/)[1]);
+    if (!(n > 0)) throw new Error(`${g} sem exercícios`);
+  }
+});
 await step("girar para costas", async () => {
   await p.getByRole("button", { name: "Ver costas" }).click();
   await p.getByRole("button", { name: /^Costas\s*\d+ exercícios$/ }).waitFor();
+  for (const g of ["Trapézio", "Tríceps", "Lombar", "Glúteos", "Posteriores", "Panturrilhas", "Cardio"]) await p.getByRole("button", { name: new RegExp(`^${g}\\s*\\d+ exercícios$`) }).waitFor();
+  await p.waitForFunction(() => { const i = document.querySelector('img[src="/body/costas.webp"]'); return i && i.complete && i.naturalWidth > 500; });
+  if (!(await imgOk())) throw new Error("imagem das costas não carregou");
   await p.screenshot({ path: `${out}/ex-mapa-costas.png`, fullPage: true });
   await p.getByRole("button", { name: "Ver frente" }).click();
 });

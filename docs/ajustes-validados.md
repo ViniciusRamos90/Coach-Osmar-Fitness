@@ -59,7 +59,9 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 ## Exercícios
 | Ajuste | Protegido por |
 |---|---|
-| Mapa do corpo (frente/costas) tocável; grade com GIF grande; filtros em painel; favoritos | e2e: `exercicios.mjs` |
+| Mapa do corpo com as **imagens anatômicas enviadas pelo usuário** (`public/body/frente.webp`, `costas.webp`), no estilo do exemplo: fundo escuro, rótulos nas laterais com linha até o marcador no músculo, botão de girar. Frente: Ombros, Peito, Bíceps, Oblíquos, Abdutores, Quadríceps, Cardio, Abdômen, Antebraços, Adutores · Costas: Trapézio, Tríceps, Lombar, Costas, Glúteos, Posteriores, Panturrilhas, Cardio | e2e: `exercicios.mjs` › "mapa anatômico…", "girar para costas" |
+| Grupos novos (trapézio, lombar, oblíquos, antebraços, abdutores, adutores, cardio) deduzidos do nome do exercício; todo grupo tem exercícios | unit: `muscle-rules.test.ts` |
+| Grade com GIF grande; filtros em painel; favoritos | e2e: `exercicios.mjs` |
 | Grupos musculares corretos (flexora não é peito; crucifixo inverso não é peito) | unit: `catalog-integrity.test.ts` |
 
 ## Atividades e Corpo
@@ -73,6 +75,8 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 |---|---|
 | Computador primeiro (menu lateral) e usável no celular | e2e: `admin.mjs` › "celular: editor usável" |
 | Descanso entre séries só com as opções **30s, 60s, 90s, 120s** | `REST_OPTIONS` em `models.ts` · e2e: `admin.mjs` |
+| Editor mostra **séries, repetições (− e +) e descanso** desde o início, num cartão "Séries, repetições e descanso" por treino (padrão para os exercícios novos + "Aplicar a todos"); cada exercício pode ser ajustado | unit: `rest-defaults.test.ts` · e2e: `admin.mjs` › "treino A: padrão…", "supino herda o padrão…" |
+| **Descanso entre exercícios** (30/60/90/120s) por treino: ao terminar o último set de um exercício o aluno vê "Descanso até o próximo exercício" com esse tempo | unit: `rest-defaults.test.ts` · e2e: `admin.mjs` › "30s entre séries e 90s entre exercícios" |
 | Dias da semana por treino (A, B, C…), um treino por dia | unit: `routines.test.ts` › "painel do personal" |
 | Cadastro do aluno com **e-mail obrigatório** (validado) e **convite** por e-mail/WhatsApp/link | unit: `invite.test.ts` · e2e: `admin.mjs` |
 | Janela de convite no **layout original** (Enviar por e-mail · WhatsApp · Copiar link — o usuário não quis o "Abrir no Gmail"); só marca "Convite enviado" quando o personal **confirma** que enviou | e2e: `admin.mjs` › "convite: layout original e só marca enviado…" |

@@ -7,7 +7,7 @@ import { Button, ConfirmDialog, EmptyState, LoadingState } from "@/components/co
 import { ExerciseBrowser } from "@/components/exercise-catalog";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { sessionRepo, useActiveSession, useExercises, usePrefs } from "@/lib/local/db";
-import { currentExercise, exerciseDone, finishAllSets, formatClock, loadsSummary, logSet, nextPendingSet, repRange, resetExercise, skipExercise } from "@/lib/local/session";
+import { currentExercise, exerciseDone, finishAllSets, formatClock, loadsSummary, logSet, nextPendingSet, repRange, resetExercise, restAfterSet, skipExercise } from "@/lib/local/session";
 import { MUSCLE_LABEL, type Exercise, type WorkoutSession } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/treino")({
 });
 
 type PlanItem = NonNullable<WorkoutSession["plan"]>[number];
-type Rest = { end: number; total: number };
+type Rest = { end: number; total: number; between?: boolean };
 
 function LiveWorkout() {
   const session = useActiveSession();
@@ -60,7 +60,7 @@ function LiveWorkout() {
   // openId = exercício que o aluno abriu tocando no card (pode ser um já concluído, para revisar ou reiniciar)
   const active = openId && plan.some((p) => p.exerciseId === openId) ? openId : currentExercise(session);
   const allDone = plan.length > 0 && plan.every((p) => exerciseDone(session, p));
-  const startRest = (sec: number) => { if (!sec) return; const t = Date.now(); setNow(t); setRest({ end: t + sec * 1000, total: sec }); };
+  const startRest = (sec: number, between = false) => { if (!sec) return; const t = Date.now(); setNow(t); setRest({ end: t + sec * 1000, total: sec, between }); };
   const end = async (status: "completed" | "cancelled") => {
     if (await sessionRepo.save({ ...session, status, endedAt: new Date().toISOString() }, status === "completed" ? "Treino concluído" : "Treino cancelado")) void navigate({ to: "/hoje" });
   };
@@ -93,7 +93,7 @@ function LiveWorkout() {
           const done = exerciseDone(session, p);
           return p.exerciseId === active ? (
             <ActiveExercise key={p.exerciseId} p={p} ex={ex} session={session} unit={unit} onPreview={() => ex && setPreview(ex)}
-              onSave={(s) => { save(s); if (exerciseDone(s, p)) setOpenId(null); }} onRest={() => startRest(p.restSeconds)}
+              onSave={(s) => { save(s); if (exerciseDone(s, p)) setOpenId(null); }} onRest={(s) => startRest(restAfterSet(s, p), exerciseDone(s, p) && (s.plan ?? []).some((x) => !exerciseDone(s, x)))}
               onReset={() => { setRest(null); setOpenId(p.exerciseId); save(resetExercise(session, p.exerciseId)); }}
               onClose={openId === p.exerciseId && exerciseDone(session, p) ? () => setOpenId(null) : undefined}
               onSkip={() => save(skipExercise(session, p.exerciseId, unit))}
@@ -106,7 +106,7 @@ function LiveWorkout() {
         <Button size="lg" variant={allDone ? "default" : "outline"} className="min-h-12 w-full" onClick={() => setConfirm("finish")}><Check className="size-4" /> Concluir treino</Button>
       </div>
 
-      {rest && <RestSheet left={restLeft} total={rest.total} onAdd={() => setRest({ ...rest, end: rest.end + 15000, total: rest.total + 15 })} onSkip={() => setRest(null)} />}
+      {rest && <RestSheet left={restLeft} total={rest.total} between={!!rest.between} onAdd={() => setRest({ ...rest, end: rest.end + 15000, total: rest.total + 15 })} onSkip={() => setRest(null)} />}
 
       <Dialog open={preview !== null} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -168,7 +168,7 @@ function ExerciseSummary({ p, ex, session, done, onOpen, onPreview }: { p: PlanI
 
 function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet, onPreview, onReset, onClose }: {
   p: PlanItem; ex?: Exercise; session: WorkoutSession; unit: WorkoutSession["setLogs"][number]["loadUnit"];
-  onSave: (s: WorkoutSession) => void; onRest: () => void; onSkip: () => void; onAddSet: () => void; onPreview: () => void;
+  onSave: (s: WorkoutSession) => void; onRest: (s: WorkoutSession) => void; onSkip: () => void; onAddSet: () => void; onPreview: () => void;
   onReset: () => void; onClose?: (() => void) | undefined;
 }) {
   const [confirmReset, setConfirmReset] = useState(false);
@@ -177,7 +177,7 @@ function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet
   const loadOf = (n: number) => loads[n] ?? String(logs.find((l) => l.setNumber === n)?.load ?? logs.find((l) => l.setNumber === n - 1)?.load ?? "");
   const pending = nextPendingSet(session, p);
   const num = (n: number) => Number(loadOf(n).replace(",", ".")) || 0;
-  const doSet = (n: number) => { onSave(logSet(session, p.exerciseId, n, p.repMax, num(n), unit)); onRest(); };
+  const doSet = (n: number) => { const next = logSet(session, p.exerciseId, n, p.repMax, num(n), unit); onSave(next); onRest(next); };
   const reset = () => {
     // mantém as cargas já usadas preenchidas para refazer o exercício
     const kept: Record<number, string> = {};
@@ -259,12 +259,12 @@ function ActiveExercise({ p, ex, session, unit, onSave, onRest, onSkip, onAddSet
   );
 }
 
-function RestSheet({ left, total, onAdd, onSkip }: { left: number; total: number; onAdd: () => void; onSkip: () => void }) {
+function RestSheet({ left, total, between, onAdd, onSkip }: { left: number; total: number; between: boolean; onAdd: () => void; onSkip: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-black/40" role="dialog" aria-label="Descanso">
       <div className="mx-auto w-full max-w-xl rounded-t-3xl bg-card px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
         <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />
-        <p className="text-center text-xl font-semibold">Descanso</p>
+        <p className="text-center text-xl font-semibold">{between ? "Descanso até o próximo exercício" : "Descanso"}</p>
         <p role="timer" aria-live="polite" className="num my-4 text-center text-8xl font-bold text-brand">{left}</p>
         <div className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
           <div className="h-full rounded-full bg-brand transition-[width] duration-1000 ease-linear" style={{ width: `${total ? (left / total) * 100 : 0}%` }} />

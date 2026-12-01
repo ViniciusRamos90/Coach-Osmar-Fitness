@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, CloudCheck, Dumbbell, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, CloudCheck, Dumbbell, Loader2, Minus, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { NativeSelect } from "@/components/forms";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { filterExercises } from "@/components/exercise-catalog";
 import { routineRepo, useExercises, useRoutines, useStudents } from "@/lib/local/db";
-import { addSession, makeRoutineExercise, moveItem, toggleWeekday, validateRoutineExercise } from "@/lib/local/routines";
+import { addSession, applyDefaultsToAll, makeFromDefaults, moveItem, sessionDefaults, toggleWeekday, validateRoutineExercise } from "@/lib/local/routines";
 import { estimateMinutes } from "@/lib/local/session";
 import { LOCAL_STUDENT_ID, MUSCLES, MUSCLE_LABEL, REST_OPTIONS, WEEKDAY_SHORT, type Exercise, type Muscle, type Routine, type RoutineExercise, type RoutineSession } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,6 @@ export const Route = createFileRoute("/admin/treinos/$id")({
 
 type Draft = Pick<Routine, "name" | "sessions">;
 const letter = (i: number) => String.fromCharCode(65 + i);
-const DEFAULT_REST = 60;
 
 function PlanEditor() {
   const { id } = Route.useParams();
@@ -58,7 +57,7 @@ function PlanEditor() {
   const move = (from: number, to: number) => setSession((s) => ({ ...s, exercises: moveItem(ordered, from, to).map((e, i) => ({ ...e, order: i })) }));
   const add = (ex: Exercise) => {
     if (session.exercises.some((e) => e.exerciseId === ex.id)) { toast.info(`${ex.name} já está no Treino ${letter(si)}.`); return; }
-    setSession((s) => ({ ...s, exercises: [...s.exercises, makeRoutineExercise(ex.id, s.exercises.length, DEFAULT_REST)] }));
+    setSession((s) => ({ ...s, exercises: [...s.exercises, makeFromDefaults(ex.id, s)] }));
     toast.success(`Adicionado ao Treino ${letter(si)}`, { description: ex.name, duration: 1500 });
   };
   const assigned = routine.status === "active" ? routine.studentId ?? LOCAL_STUDENT_ID : "";
@@ -127,6 +126,9 @@ function PlanEditor() {
               <p className="mt-1.5 text-xs text-muted-foreground">Cada dia tem um treino só. Marcar um dia de outro treino passa o dia para este.</p>
             </div>
 
+            <SessionSettings session={session} letter={letter(si)} onChange={(patch) => setSession((s) => ({ ...s, ...patch }))}
+              onApplyAll={() => { setSession(applyDefaultsToAll); toast.success(`Padrão aplicado aos exercícios do Treino ${letter(si)}`); }} />
+
             <Button className="min-h-11 w-full lg:hidden" variant="outline" onClick={() => setPicking(true)}><Plus className="size-4" /> Adicionar exercício</Button>
 
             {ordered.length === 0 ? (
@@ -176,7 +178,6 @@ function ExerciseRow({ e, idx, total, ex, onChange, onMove, onRemove }: {
   e: RoutineExercise; idx: number; total: number; ex?: Exercise; onChange: (p: Partial<RoutineExercise>) => void; onMove: (to: number) => void; onRemove: () => void;
 }) {
   const err = validateRoutineExercise(e);
-  const num = (v: string) => Math.max(0, Math.min(999, Math.trunc(Number(v) || 0)));
   const name = ex?.name ?? "Exercício";
   return (
     <li className="rounded-2xl border bg-background p-3" aria-label={name}>
@@ -194,32 +195,90 @@ function ExerciseRow({ e, idx, total, ex, onChange, onMove, onRemove }: {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-[auto_1fr] gap-3 sm:grid-cols-[auto_auto_1fr]">
-        <label className="text-xs font-medium text-muted-foreground">Séries
-          <input type="number" inputMode="numeric" min={1} max={20} value={e.targetSets} onChange={(v) => onChange({ targetSets: num(v.target.value) })}
-            aria-label={`Séries de ${name}`} className="mt-1 block h-11 w-20 rounded-lg border border-input bg-card text-center text-base font-semibold text-foreground" />
-        </label>
-        <div className="text-xs font-medium text-muted-foreground">Repetições
-          <div className="mt-1 flex items-center gap-1.5">
-            <input type="number" inputMode="numeric" min={1} value={e.repMin} onChange={(v) => onChange({ repMin: num(v.target.value) })} aria-label={`Repetições mínimas de ${name}`} className="h-11 w-16 rounded-lg border border-input bg-card text-center text-base font-semibold text-foreground" />
-            <span>a</span>
-            <input type="number" inputMode="numeric" min={1} value={e.repMax} onChange={(v) => onChange({ repMax: num(v.target.value) })} aria-label={`Repetições máximas de ${name}`} className="h-11 w-16 rounded-lg border border-input bg-card text-center text-base font-semibold text-foreground" />
+      <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-3">
+        <Field label="Séries"><Stepper label={`Séries de ${name}`} value={e.targetSets} min={1} max={20} onChange={(v) => onChange({ targetSets: v })} /></Field>
+        <Field label="Repetições">
+          <div className="flex items-center gap-1.5">
+            <Stepper label={`Repetições mínimas de ${name}`} value={e.repMin} min={1} max={100} onChange={(v) => onChange({ repMin: v })} />
+            <span className="text-xs text-muted-foreground">a</span>
+            <Stepper label={`Repetições máximas de ${name}`} value={e.repMax} min={1} max={100} onChange={(v) => onChange({ repMax: v })} />
           </div>
-        </div>
-        <div className="col-span-2 text-xs font-medium text-muted-foreground sm:col-span-1">Descanso entre séries
-          <div className="mt-1 grid grid-cols-4 gap-1 rounded-xl bg-surface p-1" role="radiogroup" aria-label={`Descanso de ${name}`}>
-            {REST_OPTIONS.map((r) => (
-              <button key={r} type="button" role="radio" aria-checked={e.restSeconds === r} onClick={() => onChange({ restSeconds: r })}
-                className={cn("flex h-9 items-center justify-center gap-1 rounded-lg text-sm font-semibold", e.restSeconds === r ? "bg-brand text-brand-foreground shadow-sm" : "text-foreground hover:bg-card")}>
-                {e.restSeconds === r && <Check className="size-3.5" />}{r}s
-              </button>
-            ))}
-          </div>
-        </div>
+        </Field>
+        <Field label="Descanso entre séries" className="w-full sm:w-auto sm:min-w-64 sm:flex-1">
+          <RestPicker label={`Descanso de ${name}`} value={e.restSeconds} onChange={(r) => onChange({ restSeconds: r })} />
+        </Field>
       </div>
       <Input value={e.note ?? ""} onChange={(v) => onChange({ note: v.target.value || undefined })} placeholder="Observação para o aluno (opcional). Ex.: cadência 3-1-1" aria-label={`Observação de ${name}`} className="mt-3 h-11" />
       {err && <p className="mt-2 text-xs text-destructive" role="alert">{err}</p>}
     </li>
+  );
+}
+
+/** Padrão do treino: vale para os exercícios novos; "Aplicar a todos" atualiza os que já estão nele. */
+function SessionSettings({ session, letter: l, onChange, onApplyAll }: {
+  session: RoutineSession; letter: string; onChange: (p: Partial<RoutineSession>) => void; onApplyAll: () => void;
+}) {
+  const d = sessionDefaults(session);
+  const setD = (p: Partial<typeof d>) => onChange({ defaults: { ...d, ...p } });
+  return (
+    <div className="rounded-2xl border bg-surface/60 p-3" role="group" aria-label={`Configuração do treino ${l}`}>
+      <p className="flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal className="size-4 text-brand" /> Séries, repetições e descanso</p>
+      <p className="mb-3 text-xs text-muted-foreground">Padrão do Treino {l} para os exercícios que você adicionar. Cada exercício ainda pode ser ajustado.</p>
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <Field label="Séries"><Stepper label={`Séries padrão do treino ${l}`} value={d.targetSets} min={1} max={20} onChange={(v) => setD({ targetSets: v })} /></Field>
+        <Field label="Repetições">
+          <div className="flex items-center gap-1.5">
+            <Stepper label={`Repetições mínimas padrão do treino ${l}`} value={d.repMin} min={1} max={100} onChange={(v) => setD({ repMin: v })} />
+            <span className="text-xs text-muted-foreground">a</span>
+            <Stepper label={`Repetições máximas padrão do treino ${l}`} value={d.repMax} min={1} max={100} onChange={(v) => setD({ repMax: v })} />
+          </div>
+        </Field>
+        <Field label="Descanso entre séries" className="w-full sm:w-auto sm:min-w-64 sm:flex-1">
+          <RestPicker label={`Descanso entre séries padrão do treino ${l}`} value={d.restSeconds} onChange={(r) => setD({ restSeconds: r })} />
+        </Field>
+        <Field label="Descanso entre exercícios" className="w-full sm:w-auto sm:min-w-64 sm:flex-1">
+          <RestPicker label={`Descanso entre exercícios do treino ${l}`} value={session.restBetweenExercises} onChange={(r) => onChange({ restBetweenExercises: r })} />
+        </Field>
+      </div>
+      {session.restBetweenExercises === undefined && <p className="mt-1.5 text-xs text-muted-foreground">Sem escolha, o aluno descansa o tempo entre séries ao trocar de exercício.</p>}
+      {d.repMin > d.repMax && <p className="mt-2 text-xs text-destructive" role="alert">Repetição mínima não pode passar da máxima.</p>}
+      <Button variant="outline" className="mt-3 min-h-11 w-full sm:w-auto" disabled={session.exercises.length === 0} onClick={onApplyAll}>
+        <Check className="size-4" /> Aplicar a todos os exercícios do Treino {l}
+      </Button>
+    </div>
+  );
+}
+
+function Field({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return <div className={cn("text-xs font-medium text-muted-foreground", className)}><span className="mb-1 block">{label}</span>{children}</div>;
+}
+
+/** Número com botões − e + (fácil no celular); também aceita digitar. */
+function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+  const clamp = (v: number) => Math.max(min, Math.min(max, Math.trunc(v) || min));
+  return (
+    <div className="flex h-11 items-center overflow-hidden rounded-xl border border-input bg-card text-foreground">
+      <button type="button" aria-label={`Diminuir ${label.charAt(0).toLowerCase()}${label.slice(1)}`} disabled={value <= min} onClick={() => onChange(clamp(value - 1))}
+        className="flex h-full w-9 items-center justify-center text-brand hover:bg-surface disabled:opacity-30"><Minus className="size-4" /></button>
+      <input type="number" inputMode="numeric" min={min} max={max} value={value} aria-label={label} onFocus={(ev) => ev.target.select()}
+        onChange={(ev) => ev.target.value !== "" && onChange(clamp(Number(ev.target.value)))}
+        className="h-full w-10 min-w-0 bg-transparent text-center text-base font-semibold [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none" />
+      <button type="button" aria-label={`Aumentar ${label.charAt(0).toLowerCase()}${label.slice(1)}`} disabled={value >= max} onClick={() => onChange(clamp(value + 1))}
+        className="flex h-full w-9 items-center justify-center text-brand hover:bg-surface disabled:opacity-30"><Plus className="size-4" /></button>
+    </div>
+  );
+}
+
+function RestPicker({ label, value, onChange }: { label: string; value: number | undefined; onChange: (r: number) => void }) {
+  return (
+    <div className="grid grid-cols-4 gap-1 rounded-xl bg-surface p-1" role="radiogroup" aria-label={label}>
+      {REST_OPTIONS.map((r) => (
+        <button key={r} type="button" role="radio" aria-checked={value === r} onClick={() => onChange(r)}
+          className={cn("flex h-9 items-center justify-center gap-1 rounded-lg text-sm font-semibold", value === r ? "bg-brand text-brand-foreground shadow-sm" : "text-foreground hover:bg-card")}>
+          {value === r && <Check className="size-3.5" />}{r}s
+        </button>
+      ))}
+    </div>
   );
 }
 

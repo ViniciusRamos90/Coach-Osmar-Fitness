@@ -1,4 +1,4 @@
-import { newId, type Routine, type RoutineExercise, type RoutineSession, type RoutineStatus } from "./models";
+import { EXERCISE_DEFAULTS, newId, type ExerciseDefaults, type Routine, type RoutineExercise, type RoutineSession, type RoutineStatus } from "./models";
 
 // Lógica pura de rotinas (testável, sem IndexedDB).
 export function createRoutine(name: string, order: number, now = new Date().toISOString()): Routine {
@@ -85,4 +85,19 @@ const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 export function planDaysLabel(r: Routine): string {
   const parts = r.sessions.map((s, i) => (s.weekdays?.length ? `${letterOf(i)}: ${s.weekdays.map((d) => DAYS[d]).join(", ")}` : null)).filter(Boolean);
   return parts.length ? parts.join(" · ") : `${r.sessions.length} treino${r.sessions.length === 1 ? "" : "s"} · sem dias definidos`;
+}
+
+/** Padrão de séries/repetições/descanso do treino (o que o personal definiu ou o padrão do app). */
+export const sessionDefaults = (s: RoutineSession): ExerciseDefaults => ({ ...EXERCISE_DEFAULTS, ...s.defaults });
+
+/** Exercício novo já com o padrão do treino. */
+export function makeFromDefaults(exerciseId: string, s: RoutineSession): RoutineExercise {
+  const d = sessionDefaults(s);
+  return { ...makeRoutineExercise(exerciseId, s.exercises.length, d.restSeconds), targetSets: d.targetSets, repMin: d.repMin, repMax: d.repMax };
+}
+
+/** Aplica o padrão do treino (séries, repetições, descanso entre séries) a todos os exercícios dele. */
+export function applyDefaultsToAll(s: RoutineSession): RoutineSession {
+  const d = sessionDefaults(s);
+  return { ...s, exercises: s.exercises.map((e) => ({ ...e, targetSets: d.targetSets, repMin: d.repMin, repMax: d.repMax, restSeconds: d.restSeconds })) };
 }

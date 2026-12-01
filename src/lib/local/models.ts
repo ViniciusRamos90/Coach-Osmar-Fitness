@@ -4,11 +4,12 @@ import type { Anamnesis } from "@/components/onboarding";
 export type LoadUnit = "kg" | "lb";
 export type RoutineStatus = "active" | "draft" | "archived";
 
-export const MUSCLES = ["peito", "costas", "ombros", "biceps", "triceps", "quadriceps", "posteriores", "gluteos", "panturrilhas", "abdomen"] as const;
+export const MUSCLES = ["peito", "costas", "trapezio", "lombar", "ombros", "biceps", "triceps", "antebracos", "abdomen", "obliquos", "gluteos", "quadriceps", "posteriores", "adutores", "abdutores", "panturrilhas", "cardio"] as const;
 export type Muscle = (typeof MUSCLES)[number];
 export const MUSCLE_LABEL: Record<Muscle, string> = {
-  peito: "Peito", costas: "Costas", ombros: "Ombros", biceps: "Bíceps", triceps: "Tríceps",
-  quadriceps: "Quadríceps", posteriores: "Posteriores", gluteos: "Glúteos", panturrilhas: "Panturrilhas", abdomen: "Abdômen",
+  peito: "Peito", costas: "Costas", trapezio: "Trapézio", lombar: "Lombar", ombros: "Ombros", biceps: "Bíceps", triceps: "Tríceps",
+  antebracos: "Antebraços", abdomen: "Abdômen", obliquos: "Oblíquos", gluteos: "Glúteos", quadriceps: "Quadríceps",
+  posteriores: "Posteriores", adutores: "Adutores", abdutores: "Abdutores", panturrilhas: "Panturrilhas", cardio: "Cardio",
 };
 
 export const EQUIPMENT = ["peso-corporal", "halteres", "barra", "maquina", "polia", "elastico", "kettlebell"] as const;
@@ -47,6 +48,17 @@ export interface RoutineSession {
   exercises: RoutineExercise[];
   /** Dias da semana definidos pelo personal (0 = segunda … 6 = domingo). Vazio = segue a sequência A, B, C. */
   weekdays?: number[];
+  /** Padrão para novos exercícios deste treino (séries, repetições, descanso entre séries). */
+  defaults?: ExerciseDefaults;
+  /** Descanso ao terminar um exercício, antes de começar o próximo (segundos). */
+  restBetweenExercises?: number;
+}
+
+export interface ExerciseDefaults {
+  targetSets: number;
+  repMin: number;
+  repMax: number;
+  restSeconds: number;
 }
 
 export interface Routine {
@@ -82,8 +94,10 @@ export const LOCAL_STUDENT_ID = "local";
 export const planNameFor = (studentName: string) => `Treino de ${studentName.trim().split(/\s+/)[0] || "aluno"}`;
 /** Validação simples de e-mail (o envio de verdade fica para a fase com servidor). */
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-/** Opções de descanso entre séries oferecidas ao personal. */
+/** Opções de descanso (entre séries e entre exercícios) oferecidas ao personal. */
 export const REST_OPTIONS = [30, 60, 90, 120] as const;
+/** Padrão de um exercício novo quando o personal ainda não definiu outro. */
+export const EXERCISE_DEFAULTS: ExerciseDefaults = { targetSets: 3, repMin: 8, repMax: 12, restSeconds: 60 };
 export const WEEKDAY_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as const;
 /** 0 = segunda … 6 = domingo (semana começa na segunda, como no resto do app). */
 export const weekdayIndex = (d: Date) => (d.getDay() + 6) % 7;
@@ -105,7 +119,7 @@ export interface WorkoutSession {
   routineId?: string;
   routineSessionId?: string;
   name: string;
-  plan?: { exerciseId: string; targetSets: number; repMin: number; repMax: number; restSeconds: number; note?: string }[];
+  plan?: { exerciseId: string; targetSets: number; repMin: number; repMax: number; restSeconds: number; restAfterSeconds?: number; note?: string }[];
   startedAt: string;
   endedAt?: string;
   status: "in_progress" | "completed" | "interrupted" | "cancelled";

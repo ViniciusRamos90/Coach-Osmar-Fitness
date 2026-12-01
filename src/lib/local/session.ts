@@ -6,7 +6,7 @@ export function startSession(routine: Routine, sessionIndex: number, now = new D
   return {
     id: newId(), routineId: routine.id, routineSessionId: rs.id, name: `${routine.name} · ${rs.name}`,
     startedAt: now, status: "in_progress", setLogs: [],
-    plan: [...rs.exercises].sort((a, b) => a.order - b.order).map((e) => ({ exerciseId: e.exerciseId, targetSets: e.targetSets, repMin: e.repMin, repMax: e.repMax, restSeconds: e.restSeconds, note: e.note })),
+    plan: [...rs.exercises].sort((a, b) => a.order - b.order).map((e) => ({ exerciseId: e.exerciseId, targetSets: e.targetSets, repMin: e.repMin, repMax: e.repMax, restSeconds: e.restSeconds, restAfterSeconds: rs.restBetweenExercises, note: e.note })),
   };
 }
 
@@ -138,4 +138,12 @@ export function weekLetters(routine: Routine | null): (string | null)[] {
     const i = routine?.sessions.findIndex((s) => s.exercises.length && s.weekdays?.includes(wd)) ?? -1;
     return i >= 0 ? String.fromCharCode(65 + i) : null;
   });
+}
+
+/** Descanso depois de registrar uma série: ao fechar um exercício (com outro ainda pela frente),
+ *  usa o descanso entre exercícios definido pelo personal; senão, o descanso entre séries. */
+export function restAfterSet(s: WorkoutSession, p: PlanItem): number {
+  const finishedExercise = exerciseDone(s, p);
+  const morePending = (s.plan ?? []).some((x) => x.exerciseId !== p.exerciseId && !exerciseDone(s, x));
+  return finishedExercise && morePending && p.restAfterSeconds !== undefined ? p.restAfterSeconds : p.restSeconds;
 }
