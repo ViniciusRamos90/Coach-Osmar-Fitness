@@ -14,13 +14,17 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AtividadesRouteImport } from './routes/atividades'
 import { Route as ConviteRouteImport } from './routes/convite'
 import { Route as CorpoRouteImport } from './routes/corpo'
+import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as ExerciciosRouteImport } from './routes/exercicios'
 import { Route as HojeRouteImport } from './routes/hoje'
+import { Route as NovaSenhaRouteImport } from './routes/nova-senha'
 import { Route as PerfilRouteImport } from './routes/perfil'
+import { Route as PersonalRouteImport } from './routes/personal'
 import { Route as PlanoIaRouteImport } from './routes/plano-ia'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TreinoRouteImport } from './routes/treino'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminMarcaRouteImport } from './routes/admin.marca'
+import { Route as AdminPersonalsRouteImport } from './routes/admin.personals'
 import { Route as AdminTreinosIndexRouteImport } from './routes/admin.treinos.index'
 import { Route as AdminTreinosIdRouteImport } from './routes/admin.treinos.$id'
 
@@ -49,6 +53,11 @@ const CorpoRoute = CorpoRouteImport.update({
   path: '/corpo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EntrarRoute = EntrarRouteImport.update({
+  id: '/entrar',
+  path: '/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExerciciosRoute = ExerciciosRouteImport.update({
   id: '/exercicios',
   path: '/exercicios',
@@ -59,19 +68,24 @@ const HojeRoute = HojeRouteImport.update({
   path: '/hoje',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NovaSenhaRoute = NovaSenhaRouteImport.update({
+  id: '/nova-senha',
+  path: '/nova-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PerfilRoute = PerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PersonalRoute = PersonalRouteImport.update({
+  id: '/personal',
+  path: '/personal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlanoIaRoute = PlanoIaRouteImport.update({
   id: '/plano-ia',
   path: '/plano-ia',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TreinoRoute = TreinoRouteImport.update({
@@ -82,6 +96,16 @@ const TreinoRoute = TreinoRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMarcaRoute = AdminMarcaRouteImport.update({
+  id: '/marca',
+  path: '/marca',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPersonalsRoute = AdminPersonalsRouteImport.update({
+  id: '/personals',
+  path: '/personals',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTreinosIndexRoute = AdminTreinosIndexRouteImport.update({
@@ -101,12 +125,16 @@ export interface FileRoutesByFullPath {
   '/atividades': typeof AtividadesRoute
   '/convite': typeof ConviteRoute
   '/corpo': typeof CorpoRoute
+  '/entrar': typeof EntrarRoute
   '/exercicios': typeof ExerciciosRoute
   '/hoje': typeof HojeRoute
+  '/nova-senha': typeof NovaSenhaRoute
   '/perfil': typeof PerfilRoute
+  '/personal': typeof PersonalRoute
   '/plano-ia': typeof PlanoIaRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/treino': typeof TreinoRoute
+  '/admin/marca': typeof AdminMarcaRoute
+  '/admin/personals': typeof AdminPersonalsRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/treinos/$id': typeof AdminTreinosIdRoute
   '/admin/treinos/': typeof AdminTreinosIndexRoute
@@ -116,12 +144,16 @@ export interface FileRoutesByTo {
   '/atividades': typeof AtividadesRoute
   '/convite': typeof ConviteRoute
   '/corpo': typeof CorpoRoute
+  '/entrar': typeof EntrarRoute
   '/exercicios': typeof ExerciciosRoute
   '/hoje': typeof HojeRoute
+  '/nova-senha': typeof NovaSenhaRoute
   '/perfil': typeof PerfilRoute
+  '/personal': typeof PersonalRoute
   '/plano-ia': typeof PlanoIaRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/treino': typeof TreinoRoute
+  '/admin/marca': typeof AdminMarcaRoute
+  '/admin/personals': typeof AdminPersonalsRoute
   '/admin': typeof AdminIndexRoute
   '/admin/treinos/$id': typeof AdminTreinosIdRoute
   '/admin/treinos': typeof AdminTreinosIndexRoute
@@ -133,12 +165,16 @@ export interface FileRoutesById {
   '/atividades': typeof AtividadesRoute
   '/convite': typeof ConviteRoute
   '/corpo': typeof CorpoRoute
+  '/entrar': typeof EntrarRoute
   '/exercicios': typeof ExerciciosRoute
   '/hoje': typeof HojeRoute
+  '/nova-senha': typeof NovaSenhaRoute
   '/perfil': typeof PerfilRoute
+  '/personal': typeof PersonalRoute
   '/plano-ia': typeof PlanoIaRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/treino': typeof TreinoRoute
+  '/admin/marca': typeof AdminMarcaRoute
+  '/admin/personals': typeof AdminPersonalsRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/treinos/$id': typeof AdminTreinosIdRoute
   '/admin/treinos/': typeof AdminTreinosIndexRoute
@@ -151,12 +187,16 @@ export interface FileRouteTypes {
     | '/atividades'
     | '/convite'
     | '/corpo'
+    | '/entrar'
     | '/exercicios'
     | '/hoje'
+    | '/nova-senha'
     | '/perfil'
+    | '/personal'
     | '/plano-ia'
-    | '/reset-password'
     | '/treino'
+    | '/admin/marca'
+    | '/admin/personals'
     | '/admin/'
     | '/admin/treinos/$id'
     | '/admin/treinos/'
@@ -166,12 +206,16 @@ export interface FileRouteTypes {
     | '/atividades'
     | '/convite'
     | '/corpo'
+    | '/entrar'
     | '/exercicios'
     | '/hoje'
+    | '/nova-senha'
     | '/perfil'
+    | '/personal'
     | '/plano-ia'
-    | '/reset-password'
     | '/treino'
+    | '/admin/marca'
+    | '/admin/personals'
     | '/admin'
     | '/admin/treinos/$id'
     | '/admin/treinos'
@@ -182,12 +226,16 @@ export interface FileRouteTypes {
     | '/atividades'
     | '/convite'
     | '/corpo'
+    | '/entrar'
     | '/exercicios'
     | '/hoje'
+    | '/nova-senha'
     | '/perfil'
+    | '/personal'
     | '/plano-ia'
-    | '/reset-password'
     | '/treino'
+    | '/admin/marca'
+    | '/admin/personals'
     | '/admin/'
     | '/admin/treinos/$id'
     | '/admin/treinos/'
@@ -199,11 +247,13 @@ export interface RootRouteChildren {
   AtividadesRoute: typeof AtividadesRoute
   ConviteRoute: typeof ConviteRoute
   CorpoRoute: typeof CorpoRoute
+  EntrarRoute: typeof EntrarRoute
   ExerciciosRoute: typeof ExerciciosRoute
   HojeRoute: typeof HojeRoute
+  NovaSenhaRoute: typeof NovaSenhaRoute
   PerfilRoute: typeof PerfilRoute
+  PersonalRoute: typeof PersonalRoute
   PlanoIaRoute: typeof PlanoIaRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
   TreinoRoute: typeof TreinoRoute
 }
 
@@ -244,6 +294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CorpoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/entrar': {
+      id: '/entrar'
+      path: '/entrar'
+      fullPath: '/entrar'
+      preLoaderRoute: typeof EntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/exercicios': {
       id: '/exercicios'
       path: '/exercicios'
@@ -258,6 +315,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HojeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nova-senha': {
+      id: '/nova-senha'
+      path: '/nova-senha'
+      fullPath: '/nova-senha'
+      preLoaderRoute: typeof NovaSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/perfil': {
       id: '/perfil'
       path: '/perfil'
@@ -265,18 +329,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PerfilRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/personal': {
+      id: '/personal'
+      path: '/personal'
+      fullPath: '/personal'
+      preLoaderRoute: typeof PersonalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/plano-ia': {
       id: '/plano-ia'
       path: '/plano-ia'
       fullPath: '/plano-ia'
       preLoaderRoute: typeof PlanoIaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/treino': {
@@ -291,6 +355,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/marca': {
+      id: '/admin/marca'
+      path: '/marca'
+      fullPath: '/admin/marca'
+      preLoaderRoute: typeof AdminMarcaRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/personals': {
+      id: '/admin/personals'
+      path: '/personals'
+      fullPath: '/admin/personals'
+      preLoaderRoute: typeof AdminPersonalsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/treinos/': {
@@ -311,12 +389,16 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminMarcaRoute: typeof AdminMarcaRoute
+  AdminPersonalsRoute: typeof AdminPersonalsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminTreinosIdRoute: typeof AdminTreinosIdRoute
   AdminTreinosIndexRoute: typeof AdminTreinosIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminMarcaRoute: AdminMarcaRoute,
+  AdminPersonalsRoute: AdminPersonalsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminTreinosIdRoute: AdminTreinosIdRoute,
   AdminTreinosIndexRoute: AdminTreinosIndexRoute,
@@ -330,11 +412,13 @@ const rootRouteChildren: RootRouteChildren = {
   AtividadesRoute: AtividadesRoute,
   ConviteRoute: ConviteRoute,
   CorpoRoute: CorpoRoute,
+  EntrarRoute: EntrarRoute,
   ExerciciosRoute: ExerciciosRoute,
   HojeRoute: HojeRoute,
+  NovaSenhaRoute: NovaSenhaRoute,
   PerfilRoute: PerfilRoute,
+  PersonalRoute: PersonalRoute,
   PlanoIaRoute: PlanoIaRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
   TreinoRoute: TreinoRoute,
 }
 export const routeTree = rootRouteImport

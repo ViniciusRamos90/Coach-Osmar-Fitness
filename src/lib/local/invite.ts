@@ -9,13 +9,13 @@ export function inviteLink(origin: string, s: Pick<Student, "name" | "email">): 
   return `${origin.replace(/\/$/, "")}/convite?${q.toString()}`;
 }
 
-export function inviteMessage(origin: string, s: Pick<Student, "name" | "email">) {
+export function inviteMessage(origin: string, s: Pick<Student, "name" | "email">, opts: { link?: string | undefined; marca?: string | undefined } = {}) {
   const first = s.name.trim().split(/\s+/)[0] || "";
-  const link = inviteLink(origin, s);
+  const link = opts.link ?? inviteLink(origin, s);
   const body = [
     `Olá, ${first}!`,
     "",
-    "Você foi autorizado a usar o app de treinos do Coach Osmar Bacchiega.",
+    opts.marca ? `${opts.marca} convidou você para o app de treinos.` : "Você foi autorizado a usar o app de treinos do Coach Osmar Bacchiega.",
     "Abra o link abaixo no seu celular para se cadastrar e receber o seu treino:",
     "",
     link,

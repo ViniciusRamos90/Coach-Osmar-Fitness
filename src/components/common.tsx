@@ -14,11 +14,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useBrand, type Brand } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import type { WorkoutStatus } from "@/lib/types";
 import { STATUS_LABEL } from "@/lib/types";
 
-export function Logo({ className }: { className?: string }) {
+/** Logo do app: a marca do personal quando houver, senão a do Coach Osmar. */
+export function Logo({ className, brand }: { className?: string | undefined; brand?: Brand | null | undefined }) {
+  const saved = useBrand();
+  const b = brand === undefined ? saved : brand;
+  if (b?.logo) return <img src={b.logo} alt={b.marca} className={cn("h-9 w-auto max-w-full object-contain", className)} />;
+  if (b) return <span role="img" aria-label={b.marca} className={cn("flex h-9 max-w-64 items-center font-display text-xl font-bold leading-tight text-brand", className)}><span className="line-clamp-2">{b.marca}</span></span>;
   return <img src="/media/logo-sm.png" alt="Coach Osmar Bacchiega" width={320} height={154} className={cn("h-9 w-auto", className)} />;
 }
 

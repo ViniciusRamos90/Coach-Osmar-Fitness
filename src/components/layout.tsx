@@ -5,6 +5,8 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { studentRepo, useStudentExercises } from "@/lib/local/db";
+import { deviceAccount, loadMe, loginRequired, sendQuestionnaire } from "@/lib/account";
+import { useBrand } from "@/lib/brand";
 import { FormHost } from "./forms";
 import { LoadingState, Logo } from "./common";
 import { Onboarding, goalLabel, useAnamnesis } from "./onboarding";
@@ -29,10 +31,11 @@ export function UserAvatar({ name, size = "md" }: { name: string; size?: "md" | 
 
 function AppHeader({ onSearch }: { onSearch: () => void }) {
   const { data } = useStore();
+  const brand = useBrand();
   return (
     <header className="glass sticky top-0 z-30 border-b border-brand/8">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
-        <Link to="/hoje" aria-label="Coach Osmar — início" className="-ml-1 rounded-lg p-1">
+        <Link to="/hoje" aria-label={`${brand?.marca ?? "Coach Osmar"} — início`} className="-ml-1 rounded-lg p-1">
           <Logo className="h-10" />
         </Link>
         <div className="flex items-center gap-1.5">
@@ -92,7 +95,7 @@ function QuickSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
           <CommandItem onSelect={() => go(() => openForm({ kind: "measurement" }))}>Registrar medidas</CommandItem>
         </CommandGroup>
         <CommandGroup heading="Páginas">
-          {[...NAV, { to: "/perfil" as const, label: "Meu perfil" }, { to: "/admin" as const, label: "Painel do personal" }].map((n) => (
+          {[...NAV, { to: "/perfil" as const, label: "Meu perfil" }, ...(deviceAccount() === "aluno" ? [] : [{ to: "/admin" as const, label: "Painel do personal" }])].map((n) => (
             <CommandItem key={n.to} onSelect={() => go(() => navigate({ to: n.to }))}>{n.label}</CommandItem>
           ))}
         </CommandGroup>
@@ -140,7 +143,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   // As respostas do cadastro ficam no histórico do aluno (o personal vê no painel).
   useEffect(() => {
-    if (anamnesis) void studentRepo.recordAnamnesis(anamnesis, data.profile.name);
+    if (!anamnesis) return;
+    void studentRepo.recordAnamnesis(anamnesis, data.profile.name);
+    void sendQuestionnaire(anamnesis);
   }, [anamnesis, data.profile.name]);
 
   useEffect(() => {
@@ -154,9 +159,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (pathname === "/reset-password") return <>{children}</>;
+  // Com o login ligado, o app do aluno só abre para quem já entrou neste aparelho (funciona sem internet depois).
+  const account = ["/entrar", "/personal", "/nova-senha", "/convite"].includes(pathname);
+  const locked = hydrated && !account && !pathname.startsWith("/admin") && loginRequired() && !deviceAccount();
+  const studentOnline = hydrated && !account && !locked && deviceAccount() === "aluno";
+  useEffect(() => { if (locked) void router.navigate({ to: "/entrar", replace: true }); }, [locked, router]);
+  useEffect(() => { if (studentOnline && loginRequired()) void loadMe().catch(() => {}); }, [studentOnline]); // atualiza a marca do personal
+  if (locked) return <LoadingState />;
   // Painel do personal tem layout próprio e não passa pelo questionário do aluno.
-  if (pathname.startsWith("/admin") || pathname === "/convite") return <>{children}</>;
+  if (pathname.startsWith("/admin") || account) return <>{children}</>;
   if (!hydrated) return <LoadingState />;
   if (anamnesis === undefined) return <LoadingState />;
   if (anamnesis === null) return <Onboarding onDone={save} />;

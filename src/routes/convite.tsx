@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, Dumbbell, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Logo } from "@/components/common";
+import { LoadingState, Logo } from "@/components/common";
+import { AuthCard, CredentialsForm } from "@/components/account-forms";
+import { codeFromHash, loadMe, rpc, signUpOrIn } from "@/lib/account";
 import { useAnamnesis } from "@/components/onboarding";
 import { useStore } from "@/lib/store";
 import { readInvite } from "@/lib/local/invite";
@@ -15,7 +17,40 @@ export const Route = createFileRoute("/convite")({
   component: Convite,
 });
 
+type Welcome = { nome: string; marca: string; logo: string | null };
+
 function Convite() {
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => setCode(codeFromHash()), []);
+  if (code === null) return <LoadingState />;
+  return code ? <InviteAccount code={code} /> : <DeviceInvite />;
+}
+
+/** Convite com código de uso único: o aluno cria a conta dele. */
+function InviteAccount({ code }: { code: string }) {
+  const navigate = useNavigate();
+  const { updateProfile } = useStore();
+  const [w, setW] = useState<Welcome | null | "checking" | "error">("checking");
+  const load = () => { setW("checking"); rpc<Welcome[]>("ver_convite", { codigo: code }).then((r) => setW(r[0] ?? null), () => setW("error")); };
+  useEffect(load, [code]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (w === "checking") return <LoadingState />;
+  if (w === "error") return <AuthCard title="Sem conexão"><p className="mb-4 text-sm text-muted-foreground">Confira sua internet e tente de novo.</p><Button size="lg" className="min-h-12 w-full" onClick={load}>Tentar de novo</Button></AuthCard>;
+  if (!w) return <AuthCard title="Convite não vale mais"><p className="mb-4 text-sm text-muted-foreground">Este link já foi usado ou venceu. Peça um novo ao seu personal.</p><Button size="lg" variant="outline" className="min-h-12 w-full" onClick={() => void navigate({ to: "/entrar", hash: "" })}>Já tenho conta</Button></AuthCard>;
+  return (
+    <AuthCard title={`Olá, ${w.nome.split(" ")[0]}!`} brand={{ marca: w.marca, logo: w.logo }}>
+      <p className="mb-4 text-sm text-muted-foreground">{w.marca} convidou você para o app de treinos. Crie sua conta para começar.</p>
+      <CredentialsForm create label="Criar minha conta" onSubmit={async (v) => {
+        await signUpOrIn(v.email, v.password);
+        await rpc("aceitar_convite", { codigo: code });
+        updateProfile({ name: w.nome, email: v.email });
+        await loadMe();
+        void navigate({ to: "/hoje", hash: "", replace: true });
+      }} />
+    </AuthCard>
+  );
+}
+
+function DeviceInvite() {
   const navigate = useNavigate();
   const { hydrated, updateProfile } = useStore();
   const { anamnesis } = useAnamnesis();

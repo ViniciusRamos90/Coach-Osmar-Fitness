@@ -1,11 +1,12 @@
 // Testa as regras de acesso do banco num Postgres de mentira (PGlite), sem tocar no Supabase.
 // Uso: node scripts/banco/regras.mjs
 import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import fs from "node:fs";
 
-const db = new PGlite();
-await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz);
+const db = new PGlite({ extensions: { pgcrypto } });
+await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create schema extensions;
+create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, encrypted_password text, updated_at timestamptz); create table auth.sessions(id serial primary key, user_id uuid);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid',true),'')::uuid $$;
 grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
@@ -151,13 +152,40 @@ chk("dono desbloqueia", !err(await as(O, `select bloquear_personal('${C}',false)
 
 // em todas as tabelas
 const all = (await db.query("select tablename t, rowsecurity r from pg_tables where schemaname = 'public'")).rows;
-chk("15 tabelas", all.length === 15);
+chk("16 tabelas", all.length === 16);
 for (const { t, r } of all) {
   chk(`proteção ligada: ${t}`, r);
   chk(`sem conta não vê: ${t}`, denied(await as(null, `select * from ${t}`)));
   chk(`conta sem convite não vê: ${t}`, none(await as(X, `select * from ${t}`)));
   chk(`conta sem convite não apaga: ${t}`, none(await as(X, `delete from ${t} returning 1`)));
 }
+// link de nova senha
+const senhaDe = async (u) => (await db.query(`select encrypted_password = extensions.crypt('nova-senha-1', encrypted_password) ok from auth.users where id = '${u}'`)).rows[0].ok;
+chk("outro personal não gera senha do aluno", /Só o personal/.test(await as(D, `select link_senha_aluno('${a.id}')`)));
+chk("dono não gera senha de aluno", /Só o personal/.test(await as(O, `select link_senha_aluno('${a.id}')`)));
+chk("aluno não gera senha", /Só o personal/.test(await as(A, `select link_senha_aluno('${a.id}')`)));
+chk("personal não gera senha de personal", /Só o dono/.test(await as(C, `select link_senha_personal('${D}')`)));
+chk("dono não gera senha de quem não é personal", /Não dá/.test(await as(O, `select link_senha_personal('${A}')`)));
+chk("app não usa a saída de emergência", denied(await as(O, "select privado.link_de_senha('c@x.com','x')")));
+chk("app não fabrica link de senha", denied(await as(C, `select privado.novo_link_senha('${D}',false)`)));
+const s0 = one(await as(C, `select link_senha_aluno('${a.id}') c`)).c, s1 = one(await as(C, `select link_senha_aluno('${a.id}') c`)).c;
+await db.exec(`insert into auth.sessions(user_id) values('${A}'),('${B}')`);
+chk("link de senha antigo cai", /inválido/.test(await as(null, `select redefinir_senha('${s0}','nova-senha-1')`)));
+chk("senha curta não passa", /8 a 72/.test(await as(null, `select redefinir_senha('${s1}','123')`)));
+chk("código inventado não troca senha", /inválido/.test(await as(null, "select redefinir_senha('x','nova-senha-1')")));
+chk("troca a senha", !err(await as(null, `select redefinir_senha('${s1}','nova-senha-1')`)) && (await senhaDe(A)) === true && (await senhaDe(B)) !== true);
+chk("troca desconecta só essa conta", (await db.query("select user_id from auth.sessions")).rows.every((r) => r.user_id === B));
+chk("link de senha não vale duas vezes", /inválido/.test(await as(null, `select redefinir_senha('${s1}','outra-senha-1')`)));
+const s2 = one(await as(C, `select link_senha_aluno('${a.id}') c`)).c;
+await db.exec("update links_senha set expira_em = now() where usado_em is null");
+chk("link de senha vencido", /vencido/.test(await as(null, `select redefinir_senha('${s2}','nova-senha-2')`)));
+const s3 = one(await as(C, `select link_senha_aluno('${b.id}') c`)).c;
+await db.exec(`insert into personais(user_id,nome) values('${B}','Bia personal')`);
+chk("personal não toma a conta de outro personal (gerar)", /também é de um personal/.test(await as(C, `select link_senha_aluno('${b.id}')`)));
+chk("personal não toma a conta de outro personal (usar)", /inválido/.test(await as(null, `select redefinir_senha('${s3}','nova-senha-1')`)));
+chk("dono gera senha de personal", !err(await as(null, `select redefinir_senha('${one(await as(O, `select link_senha_personal('${D}') c`)).c}','nova-senha-1')`)) && (await senhaDe(D)) === true);
+chk("saída de emergência do dono", /^https:\/\/app.x\/nova-senha#[0-9a-f]{64}$/.test((await db.query("select privado.link_de_senha(' O@x.com','https://app.x/') l")).rows[0].l));
+
 chk("excluir aluno apaga o histórico e solta o treino", n(await as(C, `delete from alunos where id = '${a.id}' returning 1`)) === 1 && none(await as(C, "select * from treinos_feitos")) && n(await as(C, "select * from planos where aluno_id is null")) === 2);
 console.log(`${bad ? "FAIL" : "ok  "} regras do banco: ${ok} ok, ${bad} falha(s)`);
 process.exit(bad ? 1 : 0);

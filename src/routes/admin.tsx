@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { ClipboardList, LogOut, Smartphone, Users } from "lucide-react";
-import { AdminGate, useSignOut } from "@/components/admin-gate";
+import { BadgeCheck, ClipboardList, LogOut, ShieldCheck, Smartphone, Users } from "lucide-react";
+import { AdminGate, useAdmin } from "@/components/admin-gate";
 import { Logo } from "@/components/common";
 
 // Painel do personal: computador primeiro (menu lateral), também usável no celular (abas no topo).
@@ -13,9 +13,13 @@ const NAV = [
   { to: "/admin", label: "Alunos", icon: Users, exact: true },
   { to: "/admin/treinos", label: "Treinos", icon: ClipboardList, exact: false },
 ] as const;
+const MARCA = { to: "/admin/marca", label: "Marca", icon: BadgeCheck, exact: false } as const;
+const PERSONALS = { to: "/admin/personals", label: "Personals", icon: ShieldCheck, exact: false } as const;
 
 function AdminShell() {
-  const signOut = useSignOut();
+  const admin = useAdmin();
+  const signOut = admin?.signOut;
+  const nav = [...NAV, ...(admin ? [MARCA] : []), ...(admin?.me.dono ? [PERSONALS] : [])];
   return (
     <div className="min-h-screen bg-background md:flex">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 md:block">
@@ -25,7 +29,7 @@ function AdminShell() {
           <p className="eyebrow mt-4 text-brand-foreground/70">Painel do personal</p>
         </div>
         <nav aria-label="Painel do personal" className="flex-1 space-y-1 px-2">
-          {NAV.map(({ to, label, icon: Icon, exact }) => (
+          {nav.map(({ to, label, icon: Icon, exact }) => (
             <Link key={to} to={to} activeOptions={{ exact }}
               className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-brand-foreground/80 transition-colors hover:bg-white/10 hover:text-brand-foreground data-[status=active]:bg-white data-[status=active]:text-brand data-[status=active]:shadow-float">
               <Icon className="size-4" /> {label}
@@ -48,10 +52,10 @@ function AdminShell() {
             {signOut && <button type="button" onClick={signOut} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-brand-foreground/85"><LogOut className="size-4" /> Sair</button>}
           </span>
         </div>
-        <nav aria-label="Painel do personal" className="grid grid-cols-2 px-2">
-          {NAV.map(({ to, label, icon: Icon, exact }) => (
+        <nav aria-label="Painel do personal" className="flex overflow-x-auto px-2">
+          {nav.map(({ to, label, icon: Icon, exact }) => (
             <Link key={to} to={to} activeOptions={{ exact }}
-              className="flex min-h-11 items-center justify-center gap-2 border-b-2 border-transparent text-sm font-medium text-brand-foreground/75 data-[status=active]:border-white data-[status=active]:text-brand-foreground">
+              className="flex min-h-11 flex-1 items-center justify-center gap-1.5 border-b-2 px-2 border-transparent text-sm font-medium text-brand-foreground/75 data-[status=active]:border-white data-[status=active]:text-brand-foreground">
               <Icon className="size-4" /> {label}
             </Link>
           ))}

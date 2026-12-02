@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronRight, ClipboardList, Database, Pencil, RotateCcw, Target } from "lucide-react";
+import { ArrowLeft, ChevronRight, ClipboardList, Database, LogOut, Pencil, RotateCcw, Target } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { formatDate, formatHeight, formatKg, parseNum } from "@/lib/format";
 import { Button, ConfirmDialog, Field, PageHeader, Panel, SectionTitle } from "@/components/common";
 import { UserAvatar } from "@/components/layout";
 import { useAnamnesis } from "@/components/onboarding";
+import { deviceAccount, loginRequired, signOut } from "@/lib/account";
 import { AnamnesisCard } from "@/components/anamnesis-card";
 
 export const Route = createFileRoute("/perfil")({
@@ -84,11 +85,13 @@ function Perfil() {
         </div>
       </Panel>
 
-      <Link to="/admin" className="hero flex min-h-14 items-center gap-3 rounded-2xl p-4 shadow-float transition-transform active:scale-[0.99]">
+      {loginRequired() && <Button variant="outline" size="lg" className="min-h-12 w-full" onClick={() => void signOut().finally(() => window.location.assign("/entrar"))}><LogOut className="size-4" /> Sair da conta</Button>}
+
+      {deviceAccount() !== "aluno" && <Link to="/admin" className="hero flex min-h-14 items-center gap-3 rounded-2xl p-4 shadow-float transition-transform active:scale-[0.99]">
         <ClipboardList className="size-5" aria-hidden="true" />
         <span className="flex-1"><span className="block font-semibold">Painel do personal</span><span className="text-xs text-brand-foreground/75">Alunos, montar e atribuir treinos</span></span>
         <ChevronRight className="size-5" aria-hidden="true" />
-      </Link>
+      </Link>}
 
       <ProfileDialog open={editing} onOpenChange={setEditing} />
       <GoalDialog open={goalOpen} onOpenChange={setGoalOpen} current={p.goal} onSave={(goal) => { updateProfile({ goal }); toast.success("Alterações salvas."); }} />

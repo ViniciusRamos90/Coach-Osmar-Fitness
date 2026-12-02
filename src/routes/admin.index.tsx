@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckCircle2, ClipboardList, IdCard, Copy, MoreVertical, Pencil, Plus, Send, Share2, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
+import { CheckCircle2, ClipboardList, IdCard, KeyRound, MoreVertical, Pencil, Plus, Send, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,6 +11,10 @@ import { routineRepo, studentRepo, useRoutines, useStudents } from "@/lib/local/
 import { useStore } from "@/lib/store";
 import { createPlan, planDaysLabel } from "@/lib/local/routines";
 import { inviteMessage } from "@/lib/local/invite";
+import { errorText, ShareLink } from "@/components/account-forms";
+import { useAdmin } from "@/components/admin-gate";
+import { deleteStudent, ensureStudent, rpc, studentInviteLink } from "@/lib/account";
+import { useBrand } from "@/lib/brand";
 import { formatDate } from "@/lib/format";
 import { LOCAL_STUDENT_ID, isEmail, newId, planNameFor, type Routine, type Student } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
@@ -25,6 +29,7 @@ const initials = (n: string) => n.split(" ").filter(Boolean).slice(0, 2).map((p)
 const ownerOf = (r: Routine) => (r.status === "active" ? r.studentId ?? LOCAL_STUDENT_ID : null);
 
 function AdminStudents() {
+  const admin = useAdmin();
   const students = useStudents();
   const routines = useRoutines();
   const navigate = useNavigate();
@@ -52,6 +57,11 @@ function AdminStudents() {
     }
   };
 
+  const remove = async (s: Student) => {
+    try { if (admin) await deleteStudent(s.id); } catch (e) { toast.error(errorText(e)); return; }
+    await studentRepo.remove(s.id);
+  };
+
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -75,7 +85,7 @@ function AdminStudents() {
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-foreground" aria-hidden="true">{initials(s.name)}</span>
                   <div className="min-w-0 flex-1">
                     <button type="button" onClick={() => setViewing(s)} className="block max-w-full truncate text-left font-semibold hover:text-primary hover:underline">{s.name}</button>
-                    <p className="truncate text-xs text-muted-foreground">{s.email || "Sem e-mail"}{s.goal ? ` · ${s.goal}` : ""}</p>
+                    <p className="truncate text-xs text-muted-foreground">{admin ? s.goal || "Sem objetivo" : <>{s.email || "Sem e-mail"}{s.goal ? ` · ${s.goal}` : ""}</>}</p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {isDevice && <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-brand"><Smartphone className="size-3" /> Este aparelho</span>}
                       {!isDevice && (s.invitedAt
@@ -118,8 +128,8 @@ function AdminStudents() {
       <InviteDialog student={inviting} onClose={() => setInviting(null)} />
       <AssignDialog student={assigning} routines={routines} students={students} onClose={() => setAssigning(null)} />
       <ConfirmDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)} title="Remover aluno?"
-        description={deleting ? `${deleting.name} será removido. Os treinos dele continuam salvos, sem aluno.` : ""}
-        confirmLabel="Remover" onConfirm={() => { if (deleting) void studentRepo.remove(deleting.id); setDeleting(null); }} />
+        description={deleting ? `${deleting.name} será removido${admin ? ", junto com a conta no app e todo o histórico" : ""}. Os treinos montados continuam salvos, sem aluno.` : ""}
+        confirmLabel="Remover" onConfirm={() => { if (deleting) void remove(deleting); setDeleting(null); }} />
     </div>
   );
 }
@@ -142,6 +152,7 @@ function StudentForm({ student, onClose, onCreated }: { student: Student | "new"
 
 function StudentFields({ current, onDone }: { current: Student | null; onDone: (s: Student) => void }) {
   const isDevice = current?.id === LOCAL_STUDENT_ID;
+  const online = !!useAdmin(); // com conta, é o aluno que informa o e-mail
   const [name, setName] = useState(current?.name ?? "");
   const [email, setEmail] = useState(current?.email ?? "");
   const [goal, setGoal] = useState(current?.goal ?? "");
@@ -153,7 +164,7 @@ function StudentFields({ current, onDone }: { current: Student | null; onDone: (
     e.preventDefault();
     const errs: typeof errors = {};
     if (!name.trim()) errs.name = "Informe o nome do aluno.";
-    if (!isDevice && !email.trim()) errs.email = "Informe o e-mail do aluno.";
+    if (!isDevice && !online && !email.trim()) errs.email = "Informe o e-mail do aluno.";
     else if (email.trim() && !isEmail(email)) errs.email = "E-mail inválido. Ex.: nome@gmail.com";
     setErrors(errs);
     if (errs.name || errs.email) return;
@@ -165,9 +176,9 @@ function StudentFields({ current, onDone }: { current: Student | null; onDone: (
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-3" noValidate>
       <Field label="Nome" id="st-name" error={errors.name}><Input id="st-name" value={name} onChange={(e) => { setName(e.target.value); setErrors({ ...errors, name: undefined }); }} autoFocus /></Field>
-      <Field label={isDevice ? "E-mail (opcional)" : "E-mail"} id="st-email" error={errors.email}>
+      {!online && <Field label={isDevice ? "E-mail (opcional)" : "E-mail"} id="st-email" error={errors.email}>
         <Input id="st-email" type="email" inputMode="email" autoComplete="off" value={email} placeholder="nome@gmail.com" onChange={(e) => { setEmail(e.target.value); setErrors({ ...errors, email: undefined }); }} />
-      </Field>
+      </Field>}
       <Field label="Telefone (WhatsApp)" id="st-phone"><Input id="st-phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 99999-9999" /></Field>
       <Field label="Objetivo" id="st-goal"><Input id="st-goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Ex.: ganhar massa, emagrecer" /></Field>
       <Field label="Observações" id="st-notes"><Textarea id="st-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Lesões, restrições, preferências…" /></Field>
@@ -180,16 +191,24 @@ function InviteDialog({ student, onClose }: { student: Student | null; onClose: 
   // Convite só por link: o personal compartilha ou copia e envia como preferir. Só marcamos "enviado" quando ele confirma.
   const [asked, setAsked] = useState(false);
   useEffect(() => setAsked(false), [student?.id]);
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
-  const copy = async (text: string) => {
-    try { await navigator.clipboard.writeText(text); toast.success("Link do convite copiado."); setAsked(true); }
-    catch { toast.error("Não deu para copiar. Selecione o link acima e copie."); }
+  const online = !!useAdmin();
+  const brand = useBrand();
+  const [server, setServer] = useState<{ link: string; kind: "convite" | "senha" | "pronto" } | { error: string } | null>(null);
+  const id = student?.id, name = student?.name;
+  const load = useCallback(async (fresh = false) => {
+    if (!online || !id || !name) return;
+    setServer(null);
+    try { setServer((await ensureStudent({ id, name })) ? { link: "", kind: "pronto" } : { link: await studentInviteLink(id, fresh), kind: "convite" }); }
+    catch (e) { setServer({ error: errorText(e) }); }
+  }, [online, id, name]);
+  useEffect(() => { void load(); }, [load]);
+  const resetPassword = async () => {
+    if (!id) return;
+    try { setServer({ link: `${window.location.origin}/nova-senha#${await rpc<string>("link_senha_aluno", { aluno: id })}`, kind: "senha" }); }
+    catch (e) { toast.error(errorText(e)); }
   };
-  const share = async (text: string) => {
-    try { await navigator.share({ text }); setAsked(true); }
-    catch (e) { if ((e as { name?: string }).name !== "AbortError") toast.error("Não deu para compartilhar. Use “Copiar link”."); }
-  };
-  const msg = student ? inviteMessage(typeof window === "undefined" ? "" : window.location.origin, student) : null;
+  const link = server && "link" in server ? server : null;
+  const msg = student && (!online || link?.kind === "convite") ? inviteMessage(typeof window === "undefined" ? "" : window.location.origin, student, online ? { link: link?.link, marca: brand?.marca } : {}) : null;
   const confirmSent = () => { if (student) void studentRepo.save({ ...student, invitedAt: new Date().toISOString() }, "Convite marcado como enviado"); onClose(); };
   return (
     <Dialog open={!!student} onOpenChange={(o) => !o && onClose()}>
@@ -198,13 +217,14 @@ function InviteDialog({ student, onClose }: { student: Student | null; onClose: 
           <DialogTitle>Convidar {student?.name.split(" ")[0]}</DialogTitle>
           <DialogDescription>O aluno recebe o link para abrir o app no celular e fazer o cadastro.</DialogDescription>
         </DialogHeader>
+        {online && !server && <LoadingState />}
+        {online && server && "error" in server && <div className="space-y-3"><p role="alert" className="text-sm text-destructive">{server.error}</p><Button className="min-h-11" onClick={() => void load()}>Tentar de novo</Button></div>}
+        {link?.kind === "pronto" && <div className="space-y-3"><p className="text-sm">Este aluno já fez o cadastro.</p><Button variant="outline" className="min-h-11 w-full" onClick={() => void resetPassword()}><KeyRound className="size-4" /> Gerar link de nova senha</Button></div>}
+        {link?.kind === "senha" && <div className="space-y-3"><p className="text-sm">Link de nova senha. Funciona uma vez e vence em 24 horas.</p><p className="select-all break-all rounded-xl bg-surface p-3 text-xs">{link.link}</p><ShareLink link={link.link} text={link.link} /></div>}
         {student && msg && (
           <div className="space-y-3">
             <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-surface p-3 font-sans text-xs text-muted-foreground">{msg.body}</pre>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {canShare && <Button className="min-h-11 flex-1" onClick={() => void share(msg.body)}><Share2 className="size-4" /> Compartilhar link</Button>}
-              <Button variant={canShare ? "outline" : "default"} className="min-h-11 flex-1" onClick={() => void copy(msg.link)}><Copy className="size-4" /> Copiar link</Button>
-            </div>
+            <ShareLink link={msg.link} text={msg.body} onSent={() => setAsked(true)} />
             {asked && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface p-3 text-sm">
                 <span className="flex-1">Você conseguiu enviar o convite?</span>
@@ -212,7 +232,8 @@ function InviteDialog({ student, onClose }: { student: Student | null; onClose: 
                 <Button size="sm" variant="ghost" className="min-h-10" onClick={() => setAsked(false)}>Ainda não</Button>
               </div>
             )}
-            <p className="text-xs text-muted-foreground">Envie o link para o aluno da forma que preferir.</p>
+            <p className="text-xs text-muted-foreground">Envie o link para o aluno da forma que preferir.{online && " Funciona uma vez e vence em 7 dias."}</p>
+            {online && <button type="button" className="min-h-11 text-sm font-medium text-primary hover:underline" onClick={() => void load(true)}>Gerar outro link (cancela o anterior)</button>}
           </div>
         )}
       </DialogContent>
