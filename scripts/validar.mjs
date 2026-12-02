@@ -41,6 +41,7 @@ try {
   run("Exercícios (mapa, grade, filtros, favoritos)", process.execPath, ["scripts/e2e/exercicios.mjs", base, OUT]);
   run("Corpo (peso, meta, IMC)", process.execPath, ["scripts/e2e/corpo.mjs", base, OUT]);
   run("Painel do personal + convite", process.execPath, ["scripts/e2e/admin.mjs", base, OUT]);
+  run("Login do personal", process.execPath, ["scripts/e2e/login.mjs", base, OUT]);
   run("Convite por e-mail (envio automático)", process.execPath, ["scripts/e2e/email.mjs", OUT]);
   run("Cenários avançados (offline, recarregar, toque duplo, histórico, relógio, teclado, acessibilidade…)", process.execPath, ["scripts/e2e/cenarios.mjs", base, OUT]);
   if (process.argv.includes("--matriz")) {
@@ -50,6 +51,7 @@ try {
       run(`[${engine}] Exercícios`, process.execPath, ["scripts/e2e/exercicios.mjs", base, OUT], env);
       run(`[${engine}] Corpo`, process.execPath, ["scripts/e2e/corpo.mjs", base, OUT], env);
       run(`[${engine}] Painel + convite`, process.execPath, ["scripts/e2e/admin.mjs", base, OUT], env);
+      run(`[${engine}] Login do personal`, process.execPath, ["scripts/e2e/login.mjs", base, OUT], env);
       run(`[${engine}] Cenários avançados`, process.execPath, ["scripts/e2e/cenarios.mjs", base, OUT], env);
     }
     for (const [engine, device] of [["webkit", "iPhone SE"], ["webkit", "iPhone 15"], ["chrome", "Pixel 7"], ["webkit", "iPad Mini"], ["firefox", "desktop"]]) {
