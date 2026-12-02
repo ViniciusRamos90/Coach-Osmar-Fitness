@@ -42,7 +42,6 @@ try {
   run("Corpo (peso, meta, IMC)", process.execPath, ["scripts/e2e/corpo.mjs", base, OUT]);
   run("Painel do personal + convite", process.execPath, ["scripts/e2e/admin.mjs", base, OUT]);
   run("Login do personal", process.execPath, ["scripts/e2e/login.mjs", base, OUT]);
-  run("Convite por e-mail (envio automático)", process.execPath, ["scripts/e2e/email.mjs", OUT]);
   run("Cenários avançados (offline, recarregar, toque duplo, histórico, relógio, teclado, acessibilidade…)", process.execPath, ["scripts/e2e/cenarios.mjs", base, OUT]);
   if (process.argv.includes("--matriz")) {
     for (const engine of ["webkit", "firefox"]) {

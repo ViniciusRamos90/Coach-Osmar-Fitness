@@ -79,9 +79,8 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Editor mostra **séries, repetições (− e +) e descanso** desde o início, num cartão "Séries, repetições e descanso" por treino (padrão para os exercícios novos + "Aplicar a todos"); cada exercício pode ser ajustado | unit: `rest-defaults.test.ts` · e2e: `admin.mjs` › "treino A: padrão…", "supino herda o padrão…" |
 | **Descanso entre exercícios** (30/60/90/120s) por treino: ao terminar o último set de um exercício o aluno vê "Descanso até o próximo exercício" com esse tempo; **sem escolha ("Nenhum"), não aparece descanso** ao trocar de exercício | unit: `rest-defaults.test.ts` · e2e: `admin.mjs` › "30s entre séries e 90s entre exercícios" |
 | Dias da semana por treino (A, B, C…), um treino por dia | unit: `routines.test.ts` › "painel do personal" |
-| Cadastro do aluno com **e-mail obrigatório** (validado) e **convite** por e-mail/WhatsApp/link | unit: `invite.test.ts` · e2e: `admin.mjs` |
-| Janela de convite no **layout original** (Enviar por e-mail · WhatsApp · Copiar link — o usuário não quis o "Abrir no Gmail"); só marca "Convite enviado" quando o personal **confirma** que enviou | e2e: `admin.mjs` › "convite: layout original e só marca enviado…" |
-| "Enviar por e-mail" **envia de verdade** para o e-mail cadastrado (servidor, Gmail do personal via `.env.local`) e só marca enviado se o envio deu certo; sem configuração, abre o e-mail do aparelho | unit: `invite.test.ts` (HTML) · e2e: `email.mjs` (servidor de e-mail falso) |
+| Cadastro do aluno com **e-mail obrigatório** (validado) | unit: `invite.test.ts` · e2e: `admin.mjs` |
+| Convite **só por link** ("Compartilhar link" e "Copiar link"; sem e-mail e sem WhatsApp — decisão do usuário em 02/12/2026); o personal envia como preferir; só marca "Convite enviado" quando ele **confirma** | unit: `invite.test.ts` · e2e: `admin.mjs` › "convite só por link…" |
 | "Montar treino" cria **um só** treino, já atribuído; depois vira "Editar treino" | e2e: `admin.mjs` › "montar treino cria um só…" |
 | Renomear o aluno renomeia o treino automático dele ("Treino de Ana") | e2e: `admin.mjs` › mesmo passo |
 | Escolher treino mostra de quem é cada treino (sem confundir treino com aluno) | e2e: `admin.mjs` › "escolher treino mostra de quem é cada treino" |

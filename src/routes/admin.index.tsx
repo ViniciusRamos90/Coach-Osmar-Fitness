@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckCircle2, ClipboardList, IdCard, Loader2, Copy, Mail, MessageCircle, MoreVertical, Pencil, Plus, Send, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
+import { CheckCircle2, ClipboardList, IdCard, Copy, MoreVertical, Pencil, Plus, Send, Share2, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,7 +11,6 @@ import { routineRepo, studentRepo, useRoutines, useStudents } from "@/lib/local/
 import { useStore } from "@/lib/store";
 import { createPlan, planDaysLabel } from "@/lib/local/routines";
 import { inviteMessage } from "@/lib/local/invite";
-import { inviteEmailStatus, sendInvite } from "@/lib/invite-email.functions";
 import { formatDate } from "@/lib/format";
 import { LOCAL_STUDENT_ID, isEmail, newId, planNameFor, type Routine, type Student } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
@@ -114,7 +113,7 @@ function AdminStudents() {
         </ul>
       )}
 
-      <StudentForm student={editing} onClose={() => setEditing(null)} onCreated={(s) => { if (s.email) setTimeout(() => setInviting(s), 250); }} />
+      <StudentForm student={editing} onClose={() => setEditing(null)} onCreated={(s) => void setTimeout(() => setInviting(s), 250)} />
       <ProfileDialog student={viewing ? students.find((x) => x.id === viewing.id) ?? viewing : null} onClose={() => setViewing(null)} />
       <InviteDialog student={inviting} onClose={() => setInviting(null)} />
       <AssignDialog student={assigning} routines={routines} students={students} onClose={() => setAssigning(null)} />
@@ -133,7 +132,7 @@ function StudentForm({ student, onClose, onCreated }: { student: Student | "new"
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader className="text-left">
           <DialogTitle>{current ? "Editar aluno" : "Novo aluno"}</DialogTitle>
-          <DialogDescription>{current ? "Atualize os dados do aluno." : "Depois de salvar, envie o convite para o e-mail do aluno."}</DialogDescription>
+          <DialogDescription>{current ? "Atualize os dados do aluno." : "Depois de salvar, envie o link do convite para o aluno."}</DialogDescription>
         </DialogHeader>
         <StudentFields key={key} current={current} onDone={(s) => { onClose(); if (!current) onCreated(s); }} />
       </DialogContent>
@@ -154,7 +153,7 @@ function StudentFields({ current, onDone }: { current: Student | null; onDone: (
     e.preventDefault();
     const errs: typeof errors = {};
     if (!name.trim()) errs.name = "Informe o nome do aluno.";
-    if (!isDevice && !email.trim()) errs.email = "Informe o e-mail: é por ele que o aluno recebe o convite.";
+    if (!isDevice && !email.trim()) errs.email = "Informe o e-mail do aluno.";
     else if (email.trim() && !isEmail(email)) errs.email = "E-mail inválido. Ex.: nome@gmail.com";
     setErrors(errs);
     if (errs.name || errs.email) return;
@@ -178,23 +177,17 @@ function StudentFields({ current, onDone }: { current: Student | null; onDone: (
 }
 
 function InviteDialog({ student, onClose }: { student: Student | null; onClose: () => void }) {
-  // Layout original (escolhido pelo usuário). O app não envia e-mail sozinho nesta fase: abre o e-mail/WhatsApp
-  // com a mensagem pronta, então só marcamos "enviado" quando o personal confirma.
+  // Convite só por link: o personal compartilha ou copia e envia como preferir. Só marcamos "enviado" quando ele confirma.
   const [asked, setAsked] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [auto, setAuto] = useState<boolean | null>(null); // servidor sabe enviar e-mail sozinho?
   useEffect(() => setAsked(false), [student?.id]);
-  useEffect(() => { if (student) void inviteEmailStatus().then((r) => setAuto(r.configured), () => setAuto(false)); }, [student]);
-  const sendAuto = async () => {
-    if (!student?.email) return;
-    setSending(true);
-    const r = await sendInvite({ data: { origin: window.location.origin, name: student.name, email: student.email } }).catch(() => ({ ok: false, error: "Sem conexão com o servidor." }));
-    setSending(false);
-    if (r.ok) {
-      await studentRepo.save({ ...student, invitedAt: new Date().toISOString() }, "");
-      toast.success(`Convite enviado para ${student.email}`, { description: "Peça para o aluno olhar a caixa de entrada (e o spam)." });
-      onClose();
-    } else toast.error("O e-mail não foi enviado", { description: r.error ?? undefined });
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); toast.success("Link do convite copiado."); setAsked(true); }
+    catch { toast.error("Não deu para copiar. Selecione o link acima e copie."); }
+  };
+  const share = async (text: string) => {
+    try { await navigator.share({ text }); setAsked(true); }
+    catch (e) { if ((e as { name?: string }).name !== "AbortError") toast.error("Não deu para compartilhar. Use “Copiar link”."); }
   };
   const msg = student ? inviteMessage(typeof window === "undefined" ? "" : window.location.origin, student) : null;
   const confirmSent = () => { if (student) void studentRepo.save({ ...student, invitedAt: new Date().toISOString() }, "Convite marcado como enviado"); onClose(); };
@@ -207,22 +200,10 @@ function InviteDialog({ student, onClose }: { student: Student | null; onClose: 
         </DialogHeader>
         {student && msg && (
           <div className="space-y-3">
-            <p className="text-sm">Para: <strong>{student.email || "sem e-mail cadastrado"}</strong></p>
-            <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-xl bg-surface p-3 font-sans text-xs text-muted-foreground">{msg.body}</pre>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {auto ? (
-                <Button className="min-h-11" disabled={!student.email || sending} onClick={() => void sendAuto()}>
-                  {sending ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />} {sending ? "Enviando…" : "Enviar por e-mail"}
-                </Button>
-              ) : (
-                <Button asChild className={cn("min-h-11", !student.email && "pointer-events-none opacity-50")}>
-                  <a href={msg.mailto} onClick={() => { setAsked(true); toast.success("Abrindo seu e-mail com o convite pronto."); }}><Mail className="size-4" /> Enviar por e-mail</a>
-                </Button>
-              )}
-              <Button asChild variant="outline" className="min-h-11">
-                <a href={msg.whatsapp} target="_blank" rel="noreferrer" onClick={() => setAsked(true)}><MessageCircle className="size-4" /> WhatsApp</a>
-              </Button>
-              <Button variant="outline" className="min-h-11" onClick={() => { void navigator.clipboard?.writeText(msg.link).then(() => toast.success("Link do convite copiado."), () => toast.error("Não deu para copiar o link.")); setAsked(true); }}><Copy className="size-4" /> Copiar link</Button>
+            <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-surface p-3 font-sans text-xs text-muted-foreground">{msg.body}</pre>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              {canShare && <Button className="min-h-11 flex-1" onClick={() => void share(msg.body)}><Share2 className="size-4" /> Compartilhar link</Button>}
+              <Button variant={canShare ? "outline" : "default"} className="min-h-11 flex-1" onClick={() => void copy(msg.link)}><Copy className="size-4" /> Copiar link</Button>
             </div>
             {asked && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface p-3 text-sm">
@@ -231,7 +212,7 @@ function InviteDialog({ student, onClose }: { student: Student | null; onClose: 
                 <Button size="sm" variant="ghost" className="min-h-10" onClick={() => setAsked(false)}>Ainda não</Button>
               </div>
             )}
-            <p className="text-xs text-muted-foreground">{auto ? "O app envia o convite direto para o e-mail do aluno." : "Nesta fase o convite sai pelo seu e-mail ou WhatsApp. Quando o app tiver servidor, o cadastro ficará liberado só para o e-mail convidado."}</p>
+            <p className="text-xs text-muted-foreground">Envie o link para o aluno da forma que preferir.</p>
           </div>
         )}
       </DialogContent>

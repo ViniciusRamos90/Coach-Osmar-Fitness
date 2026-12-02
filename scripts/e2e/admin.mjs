@@ -1,10 +1,12 @@
 // Painel do personal: monta treino A/B com dias e descanso, atribui ao aluno e confere no app do aluno.
-import { launch, mobileContext, desktopContext, ENGINE } from "./_browser.mjs";
+import { launch, mobileContext, desktopContext } from "./_browser.mjs";
 const [base, out] = process.argv.slice(2);
 const b = await launch();
 const ctx = await desktopContext(b);
-// área de transferência: só o Chrome aceita conceder essa permissão (Firefox/WebKit seguem sem ela)
-if (ENGINE === "chrome" || ENGINE === "chromium") await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+await ctx.addInitScript(() => {
+  Object.defineProperty(navigator, "share", { configurable: true, value: async (d) => { window.__shared = d.text; } });
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } });
+});
 await ctx.addInitScript(() => localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify({ goal: "ganhar", challenge: "x", focus: "x", experience: "x", gym: "x", cardio: true, days: [0], time: "19:00", sex: "m", birth: "1990-01-01", heightCm: 175, weightKg: 80, targetKg: 76, completedAt: "2026-11-30T00:00:00Z" })));
 const p = await ctx.newPage();
 const errors = [];
@@ -39,12 +41,11 @@ await step("novo aluno exige e-mail válido", async () => {
   await p.getByLabel("E-mail").fill("Maria@Exemplo.com");
   await p.getByRole("button", { name: "Salvar" }).click();
 });
-await step("convite: layout original e só marca enviado quando o personal confirma", async () => {
+await step("convite só por link e só marca enviado quando o personal confirma", async () => {
   const d = p.getByRole("dialog");
   await d.getByText("Convidar Maria").waitFor();
-  const mailto = await d.getByRole("link", { name: "Enviar por e-mail" }).getAttribute("href");
-  if (!mailto.startsWith("mailto:maria%40exemplo.com?subject=") || !decodeURIComponent(mailto).includes("/convite?nome=Maria")) throw new Error("mailto " + mailto);
-  await d.getByRole("link", { name: "WhatsApp" }).waitFor();
+  for (const n of [/e-mail/i, /WhatsApp/]) if ((await d.getByRole("link", { name: n }).count()) + (await d.getByRole("button", { name: n }).count())) throw new Error("convite ainda tem " + n);
+  if (!(await d.locator("pre").innerText()).includes("/convite?nome=Maria")) throw new Error("mensagem sem o link");
   await d.getByRole("button", { name: "Copiar link" }).waitFor();
   await p.waitForTimeout(500);
   await p.screenshot({ path: `${out}/admin-convite.png` });
@@ -55,7 +56,10 @@ await step("convite: layout original e só marca enviado quando o personal confi
   await p.waitForTimeout(400);
   if (await p.getByText(/Convite enviado/).count()) throw new Error("marcou como enviado sem confirmação");
   await p.getByRole("listitem", { name: "Maria Souza" }).getByRole("button", { name: "Convidar" }).click();
-  await p.getByRole("dialog").getByRole("button", { name: "Copiar link" }).click();
+  if (!(await p.evaluate(() => window.__copied)).includes("/convite?nome=Maria")) throw new Error("link copiado errado");
+  await p.getByRole("dialog").getByRole("button", { name: "Compartilhar link" }).click();
+  await p.getByText("Você conseguiu enviar o convite?").waitFor();
+  if (!(await p.evaluate(() => window.__shared)).includes("/convite?nome=Maria")) throw new Error("link compartilhado errado");
   await p.screenshot({ path: `${out}/admin-convite-confirmar.png` });
   await p.getByRole("button", { name: "Sim, enviei" }).click();
   await p.getByText(/Convite enviado/).waitFor();
