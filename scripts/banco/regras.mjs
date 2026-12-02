@@ -12,8 +12,8 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant execute on functions to anon, authenticated;`);
 for (const f of fs.readdirSync("supabase/migrations").sort()) await db.exec(fs.readFileSync(`supabase/migrations/${f}`, "utf8"));
 
-const [C, A, B, X, N] = [1, 2, 3, 4, 5].map((n) => `00000000-0000-0000-0000-00000000000${n}`); // personal, Ana, Bia, estranho, e-mail não confirmado
-await db.exec(`insert into auth.users values('${C}','c@x.com',now()),('${A}','ana@x.com',now()),('${B}','bia@x.com',now()),('${X}','x@x.com',now()),('${N}','nao@x.com',null); insert into public.personais values('${C}')`);
+const [C, A, B, X, N, D, O, E] = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `00000000-0000-0000-0000-00000000000${n}`); // personal, Ana, Bia, estranho, e-mail não confirmado, outro personal, dono, conta nova
+await db.exec(`insert into auth.users values('${C}','c@x.com',now()),('${A}','ana@x.com',now()),('${B}','bia@x.com',now()),('${X}','x@x.com',now()),('${N}','nao@x.com',null),('${D}','d@x.com',now()),('${O}','o@x.com',now()),('${E}','e@x.com',now())`);
 
 let ok = 0, bad = 0;
 const chk = (name, cond) => { if (cond) ok++; else { bad++; console.log("FAIL " + name); } };
@@ -32,8 +32,38 @@ const denied = (r) => err(r) && /permission denied|row-level security/.test(r);
 const none = (r) => denied(r) || r === 0;
 const one = (r) => { if (!Array.isArray(r)) throw new Error("preparação falhou: " + r); return r[0]; };
 
-const newStudent = async (nome, email) => one(await as(C, `insert into alunos(nome,email) values('${nome}','${email}') returning id`));
-const a = await newStudent("Ana", "ana@x.com"), b = await newStudent("Bia", "bia@x.com"), x = await newStudent("Nao", "nao@x.com");
+// dono e personals entram por link de uso único
+const link = (await db.query("select privado.link_de_dono('https://app.x/') l")).rows[0].l;
+const own = link.split("#")[1];
+chk("link do dono", link === "https://app.x/personal#" + own && own.length === 64);
+chk("app não cria link de dono", denied(await as(X, "select privado.link_de_dono('x')")));
+chk("e-mail não confirmado não vira personal", /Confirme/.test(await as(N, `select aceitar_convite_personal('${own}','N')`)));
+chk("código inventado não vira personal", /inválido/.test(await as(X, "select aceitar_convite_personal('x','X')")));
+chk("sem nome não vira personal", /Informe seu nome/.test(await as(O, `select aceitar_convite_personal('${own}',' ')`)));
+chk("dono entra", !err(await as(O, `select aceitar_convite_personal('${own}','Dono')`)) && n(await as(O, "select * from donos")) === 1);
+chk("link do dono não vale duas vezes", /inválido/.test(await as(X, `select aceitar_convite_personal('${own}','X')`)));
+const coachCode = async () => one(await as(O, "select convidar_personal() c")).c;
+for (const [id, nome] of [[C, "Osmar"], [D, "Outro"]]) {
+  const c = await coachCode();
+  chk("convite de personal vale: " + nome, one(await as(null, `select convite_personal_vale('${c}') v`)).v === true);
+  chk("personal entra: " + nome, !err(await as(id, `select aceitar_convite_personal('${c}','${nome}')`)));
+  chk("convite de personal usado não vale: " + nome, one(await as(null, `select convite_personal_vale('${c}') v`)).v === false);
+}
+chk("personal não vira dono", none(await as(C, "select * from donos")));
+chk("personal não convida personal", /Só o dono/.test(await as(C, "select convidar_personal()")));
+const late = await coachCode();
+await db.exec("update convites_personal set expira_em = now() - interval '1 day' where usado_em is null");
+chk("convite de personal vencido", /vencido/.test(await as(E, `select aceitar_convite_personal('${late}','E')`)));
+chk("dono vê a lista de personals", n(await as(O, "select * from listar_personals()")) === 3);
+chk("personal não vê a lista", none(await as(C, "select * from listar_personals()")));
+chk("personal não vê outro personal", n(await as(C, "select * from personais")) === 1);
+chk("personal muda a própria marca", n(await as(C, "update personais set marca = 'Coach Osmar', logo = 'data:image/png;base64,AAAA' returning 1")) === 1);
+chk("logo só imagem", err(await as(C, "update personais set logo = 'data:text/html;base64,AAAA'")));
+chk("personal não se desbloqueia", denied(await as(C, "update personais set bloqueado_em = null")));
+chk("aluno não é de outro personal", denied(await as(C, `insert into alunos(nome,personal_id) values('z','${D}')`)));
+
+const newStudent = async (nome) => one(await as(C, `insert into alunos(nome) values('${nome}') returning id`));
+const a = await newStudent("Ana"), b = await newStudent("Bia"), x = await newStudent("Nao");
 
 // convites
 const code = async (i) => one(await as(C, `select criar_convite('${i}') c`)).c;
@@ -43,10 +73,14 @@ chk("boas-vindas com código válido", n(await as(null, `select * from ver_convi
 chk("código inventado não mostra nada", none(await as(null, `select * from ver_convite('x')`)));
 chk("aluno não convida", /Só o personal/.test(await as(A, `select criar_convite('${a.id}')`)));
 chk("sem conta não convida", denied(await as(null, `select criar_convite('${a.id}')`)));
-chk("outro e-mail não aceita", /outro e-mail/.test(await as(B, `select aceitar_convite('${ca}')`)));
+chk("boas-vindas com a marca do personal", one(await as(null, `select * from ver_convite('${ca}')`)).marca === "Coach Osmar");
+chk("outro personal não convida", /Só o personal/.test(await as(D, `select criar_convite('${a.id}')`)));
 chk("e-mail não confirmado não aceita", /Confirme/.test(await as(N, `select aceitar_convite('${cx}')`)));
 chk("Ana aceita", n(await as(A, `select aceitar_convite('${ca}')`)) === 1);
-chk("convite não vale duas vezes", /inválido/.test(await as(A, `select aceitar_convite('${ca}')`)));
+chk("e-mail do aluno entra no cadastro", one(await as(C, `select email from alunos where id = '${a.id}'`)).email === "ana@x.com");
+chk("aluno vê a marca do personal dele", one(await as(A, "select * from minha_marca()")).marca === "Coach Osmar");
+chk("conta de aluno não aceita outro convite", /já é de um aluno/.test(await as(A, `select aceitar_convite('${cb}')`)));
+chk("convite não vale duas vezes", /inválido/.test(await as(E, `select aceitar_convite('${ca}')`)));
 chk("Bia aceita", n(await as(B, `select aceitar_convite('${cb}')`)) === 1);
 await db.exec(`update convites set expira_em = now() - interval '1 day' where aluno_id = '${x.id}'; update auth.users set email_confirmed_at = now() where id = '${N}'`);
 chk("convite vencido não vale", /vencido/.test(await as(N, `select aceitar_convite('${cx}')`)));
@@ -97,14 +131,33 @@ chk("Ana não muda o cadastro", none(await as(A, "update alunos set nome = 'z' r
 chk("Ana não vira personal", denied(await as(A, `insert into personais values('${A}')`)));
 chk("ninguém troca a conta de um aluno", denied(await as(C, `update alunos set user_id = '${C}'`)));
 
+// outro personal e o dono não veem nada dos alunos do Osmar
+for (const who of [["outro personal", D], ["dono", O]]) {
+  for (const t of ["alunos", "notas_alunos", "convites", "planos", "sessoes_plano", "exercicios_plano", "treinos_feitos", "series_feitas", "medidas", "atividades", "favoritos", "ajustes_exercicios"]) {
+    chk(`${who[0]} não vê: ${t}`, none(await as(who[1], `select * from ${t}`)));
+    chk(`${who[0]} não apaga: ${t}`, none(await as(who[1], `delete from ${t} returning 1`)));
+  }
+  chk(`${who[0]} não põe exercício no treino do Osmar`, denied(await as(who[1], `insert into exercicios_plano(sessao_id,exercicio_id) values('${ses[0].id}','lib-9')`)));
+  chk(`${who[0]} não dá treino ao aluno do Osmar`, err(await as(who[1], `insert into planos(aluno_id,nome) values('${a.id}','invasor')`)));
+  chk(`${who[0]} não anota do aluno do Osmar`, denied(await as(who[1], `insert into notas_alunos values('${b.id}','x')`)));
+}
+chk("personal não bloqueia", /Só o dono/.test(await as(C, `select bloquear_personal('${D}',true)`)));
+chk("dono não se bloqueia", /própria conta/.test(await as(O, `select bloquear_personal('${O}',true)`)));
+chk("dono bloqueia", !err(await as(O, `select bloquear_personal('${C}',true)`)));
+for (const t of ["alunos", "planos", "medidas", "exercicios_plano", "notas_alunos"]) chk("personal bloqueado não vê: " + t, none(await as(C, `select * from ${t}`)));
+chk("bloqueado não volta com convite", /bloqueada/.test(await as(C, `select aceitar_convite_personal('${await coachCode()}','Osmar')`)));
+chk("aluno do bloqueado continua com o treino", n(await as(A, "select * from planos")) === 1);
+chk("dono desbloqueia", !err(await as(O, `select bloquear_personal('${C}',false)`)) && n(await as(C, "select * from alunos")) === 3);
+
 // em todas as tabelas
 const all = (await db.query("select tablename t, rowsecurity r from pg_tables where schemaname = 'public'")).rows;
-chk("13 tabelas", all.length === 13);
+chk("15 tabelas", all.length === 15);
 for (const { t, r } of all) {
   chk(`proteção ligada: ${t}`, r);
   chk(`sem conta não vê: ${t}`, denied(await as(null, `select * from ${t}`)));
   chk(`conta sem convite não vê: ${t}`, none(await as(X, `select * from ${t}`)));
   chk(`conta sem convite não apaga: ${t}`, none(await as(X, `delete from ${t} returning 1`)));
 }
+chk("excluir aluno apaga o histórico e solta o treino", n(await as(C, `delete from alunos where id = '${a.id}' returning 1`)) === 1 && none(await as(C, "select * from treinos_feitos")) && n(await as(C, "select * from planos where aluno_id is null")) === 2);
 console.log(`${bad ? "FAIL" : "ok  "} regras do banco: ${ok} ok, ${bad} falha(s)`);
 process.exit(bad ? 1 : 0);

@@ -90,4 +90,5 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 |---|---|
 | Login do personal no painel (e-mail, senha, "Esqueci a senha"); outra conta é barrada; desligado até a conta existir (`VITE_LOGIN_PAINEL=1` liga) | e2e: `login.mjs` |
 | Nenhum nome/e-mail pessoal do usuário no endereço nem no pacote publicado | conferido antes de cada publicação |
-| O personal vê tudo; o aluno vê só o que é dele e só o treino ativo; sem convite não vê nada; convite de uso único, com validade e e-mail certo | `scripts/banco/regras.mjs` (roda no `validar`) |
+| Vários personals: cada um vê **só os alunos dele**; o dono convida e bloqueia personals e **não vê alunos**; o aluno vê só o que é dele e só o treino ativo; sem convite não vê nada; convites de uso único, com validade | `scripts/banco/regras.mjs` (roda no `validar`) |
+| Cada personal tem o próprio nome e logo (marca) | `scripts/banco/regras.mjs` (no banco; telas em construção) |
