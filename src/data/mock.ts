@@ -110,8 +110,8 @@ export function createSeedData(today: Date = new Date()): AppData {
   return {
     profile: {
       id: "u-demo",
-      name: "Vinícius",
-      email: "vinicius.demo@example.com",
+      name: "Aluno",
+      email: "aluno@example.com",
       heightCm: 178,
       initialWeightKg: 86,
       goal: "Redução de gordura e condicionamento",
