@@ -35,6 +35,7 @@ if (!base) {
 try {
   run("Tipos (TypeScript)", process.execPath, ["node_modules/typescript/bin/tsc", "--noEmit"]);
   run("Testes de lógica", "bun", ["run", "test"]);
+  run("Regras de acesso do banco (quem vê o quê)", process.execPath, ["scripts/banco/regras.mjs"]);
   run("Telas no celular (erros e conteúdo saindo da tela)", process.execPath, ["scripts/e2e/shot.mjs", base, OUT]);
   run("Fluxo do aluno (treino completo)", process.execPath, ["scripts/e2e/flow.mjs", base, OUT]);
   run("Exercícios (mapa, grade, filtros, favoritos)", process.execPath, ["scripts/e2e/exercicios.mjs", base, OUT]);

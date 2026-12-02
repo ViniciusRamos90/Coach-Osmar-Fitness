@@ -4,9 +4,7 @@ import { Activity, Dumbbell, Library, ListChecks, Search } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
-import { buildCatalog } from "@/lib/local/catalog";
-import { studentRepo } from "@/lib/local/db";
-const EXERCISES = buildCatalog();
+import { studentRepo, useStudentExercises } from "@/lib/local/db";
 import { FormHost } from "./forms";
 import { LoadingState, Logo } from "./common";
 import { Onboarding, goalLabel, useAnamnesis } from "./onboarding";
@@ -79,6 +77,7 @@ function BottomNavigation() {
 function QuickSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const navigate = useNavigate();
   const { openForm } = useStore();
+  const exercises = useStudentExercises() ?? [];
   const go = (fn: () => void) => {
     onOpenChange(false);
     fn();
@@ -97,8 +96,8 @@ function QuickSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
             <CommandItem key={n.to} onSelect={() => go(() => navigate({ to: n.to }))}>{n.label}</CommandItem>
           ))}
         </CommandGroup>
-        <CommandGroup heading="Exercícios">
-          {EXERCISES.map((e) => (
+        <CommandGroup heading="Exercícios do seu treino">
+          {exercises.map((e) => (
             <CommandItem key={e.id} value={`exercicio ${e.name}`} onSelect={() => go(() => navigate({ to: "/exercicios", search: { ex: e.id } }))}>
               {e.name}
             </CommandItem>

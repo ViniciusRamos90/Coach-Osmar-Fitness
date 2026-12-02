@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button, ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
 import { ExerciseBrowser } from "@/components/exercise-catalog";
 import { ExerciseVisual } from "@/components/exercise-visual";
-import { sessionRepo, useActiveSession, useExercises, usePrefs } from "@/lib/local/db";
+import { sessionRepo, useActiveSession, useExercises, usePrefs, useStudentExercises } from "@/lib/local/db";
 import { currentExercise, exerciseDone, finishAllSets, formatClock, loadsSummary, logSet, nextPendingSet, repRange, resetExercise, restAfterSet, skipExercise } from "@/lib/local/session";
 import { MUSCLE_LABEL, type Exercise, type WorkoutSession } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,7 @@ type Rest = { end: number; total: number; between?: boolean };
 function LiveWorkout() {
   const session = useActiveSession();
   const exercises = useExercises();
+  const mine = useStudentExercises();
   const prefs = usePrefs();
   const navigate = useNavigate();
   const [rest, setRest] = useState<Rest | null>(null);
@@ -49,7 +50,7 @@ function LiveWorkout() {
     if (rest && restLeft <= 0) { setRest(null); navigator.vibrate?.([200, 100, 200]); }
   }, [rest, restLeft]);
 
-  if (session === undefined || !exercises || !prefs) return <LoadingState />;
+  if (session === undefined || !exercises || !mine || !prefs) return <LoadingState />;
   if (!session) return <EmptyState icon={Timer} title="Nenhum treino em andamento" description="Comece um treino pela tela Meu Treino." action={<Button asChild><Link to="/hoje">Ir para Meu Treino</Link></Button>} />;
 
   const unit = prefs.loadUnit;
@@ -120,7 +121,7 @@ function LiveWorkout() {
       <Dialog open={picking} onOpenChange={setPicking}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Adicionar exercício</DialogTitle><DialogDescription>Entra no fim do treino de hoje.</DialogDescription></DialogHeader>
-          <ExerciseBrowser exercises={exercises} actionLabel="Adicionar" onSelect={(e) => {
+          <ExerciseBrowser exercises={mine} actionLabel="Adicionar" onSelect={(e) => {
             if (!plan.some((p) => p.exerciseId === e.id)) save({ ...session, plan: [...plan, { exerciseId: e.id, targetSets: 3, repMin: 8, repMax: 12, restSeconds: prefs.defaultRestSeconds }] });
             setPicking(false);
           }} />

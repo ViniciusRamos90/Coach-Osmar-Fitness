@@ -1,4 +1,5 @@
 // Exercícios: mapa do corpo -> grade filtrada -> filtros -> detalhe -> favoritar.
+import { readFileSync } from "node:fs";
 import { launch, mobileContext, desktopContext } from "./_browser.mjs";
 const [base, out] = process.argv.slice(2);
 const b = await launch();
@@ -13,6 +14,19 @@ const step = async (name, fn) => {
   catch (e) { console.log("FAIL " + name + ": " + e.message.split("\n")[0]); await p.screenshot({ path: `${out}/ex-fail.png` }); await b.close(); process.exit(1); }
 };
 const count = async () => Number((await p.getByText(/^\d+ exercícios?$/).first().textContent()).split(" ")[0]);
+// Treino com a biblioteca inteira, para testar mapa, filtros e busca com muitos exercícios (a restrição ao treino está em cenarios.mjs).
+const ids = ["ex-supino-reto-barra", ...[...readFileSync("src/lib/local/library-data.ts", "utf8").matchAll(/^  [[]([0-9]+), /gm)].map((m) => `lib-${m[1].padStart(4, "0")}`)];
+await step("personal monta um treino com muitos exercícios", async () => {
+  if (ids.length < 1000) throw new Error("biblioteca com " + ids.length);
+  await p.goto(base + "/exercicios", { waitUntil: "networkidle" });
+  await p.getByText("Seu personal ainda não montou seu treino").waitFor();
+  await p.evaluate((ids) => new Promise((res, rej) => {
+    const r = indexedDB.open("treino-local");
+    r.onsuccess = () => { const db = r.result; const tx = db.transaction("routines", "readwrite"); const now = new Date().toISOString();
+      tx.objectStore("routines").put({ id: "grande", name: "Plano", status: "active", order: 0, createdAt: now, updatedAt: now, studentId: "local", sessions: [{ id: "a", name: "A", exercises: ids.map((exerciseId, order) => ({ id: "e" + order, exerciseId, order, targetSets: 3, repMin: 8, repMax: 12, restSeconds: 60 })) }] });
+      tx.oncomplete = () => { db.close(); res(); }; tx.onerror = () => rej(tx.error); };
+  }), ids);
+});
 await step("tela inicial com mapa", async () => {
   await p.goto(base + "/exercicios", { waitUntil: "networkidle" });
   await p.getByRole("button", { name: /^Peito\s*\d+ exercícios$/ }).waitFor();

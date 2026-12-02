@@ -225,7 +225,44 @@ await scenario("atualização do app mantém favoritos antigos", async (p) => {
       tx.oncomplete = () => { db.close(); res(); }; };
   }));
   await open(p, "/exercicios");
+  const treino = plan(); treino.sessions[0].exercises[1].exerciseId = "lib-0001"; // favoritos aparecem quando estão no treino do aluno
+  await putRows(p, "routines", [treino]);
+  await p.reload({ waitUntil: "networkidle" });
   await p.getByText("2 salvos").waitFor({ timeout: 10000 });
+});
+
+// 10b) O aluno só acessa os exercícios que o personal colocou no treino dele
+await scenario("aluno só vê os exercícios do treino dele", async (p) => {
+  await open(p, "/exercicios");
+  await p.getByText("Seu personal ainda não montou seu treino").waitFor(); // sem treino: nada da biblioteca
+  expectTrue((await p.getByRole("button", { name: "Ver costas" }).count()) === 0, "mapa apareceu sem treino");
+  await withPlan(p);
+  await open(p, "/exercicios");
+  await p.getByRole("button", { name: /^Todos ?2 exercícios$/ }).waitFor();
+  await p.getByRole("button", { name: /^Peito ?1 exercício$/ }).waitFor();
+  expectTrue((await p.getByRole("button", { name: /^Bíceps ?[0-9]/ }).count()) === 0, "grupo sem exercício no mapa");
+  await p.screenshot({ path: `${out}/ex-so-do-treino.png`, fullPage: true });
+  await open(p, "/exercicios?grupo=todos&q=rosca");
+  await p.getByText("Nenhum exercício encontrado").waitFor();
+  await open(p, "/exercicios?ex=lib-0001"); // endereço direto de exercício fora do treino
+  await p.getByText("Exercício não disponível").waitFor();
+  expectTrue((await p.getByText("Como fazer").count()) === 0, "detalhe de exercício fora do treino abriu");
+  await open(p, "/exercicios?ex=ex-supino-reto-barra");
+  await p.getByRole("dialog").getByText("Como fazer").waitFor();
+  await open(p, "/hoje"); // busca rápida do topo
+  await p.keyboard.press("Control+k");
+  await p.getByRole("dialog").getByRole("option", { name: "Supino reto com barra" }).waitFor();
+  expectTrue((await p.getByRole("option", { name: /Rosca/ }).count()) === 0, "busca rápida mostra exercício fora do treino");
+  await p.keyboard.press("Escape");
+  await p.getByRole("button", { name: /Treino livre/ }).click(); // adicionar durante o treino
+  await p.waitForURL((u) => u.pathname === "/treino");
+  await p.getByRole("button", { name: "Opções do treino" }).click();
+  await p.getByRole("menuitem", { name: "Adicionar exercício" }).click();
+  await p.getByRole("dialog").getByText("2 exercício(s)").waitFor();
+  await open(p, "/admin/treinos/plano-teste"); // o personal continua com a biblioteca inteira
+  await p.getByRole("button", { name: "Adicionar exercício" }).first().click();
+  await p.getByRole("dialog").getByLabel("Buscar exercício na biblioteca").fill("rosca direta");
+  await p.getByRole("dialog").getByRole("button", { name: /Rosca Direta/i }).first().waitFor();
 });
 
 // 11) Acessibilidade automática (axe) nas telas principais: sem violações graves
@@ -244,11 +281,12 @@ await scenario("acessibilidade (axe): sem violações sérias ou críticas", asy
   await open(p, "/admin/treinos");
   await p.getByRole("button", { name: /Novo treino/ }).first().click();
   await p.waitForURL(/treinos\/.+/);
+  await p.addScriptTag({ content: axe });
   await p.getByRole("button", { name: "Adicionar exercício" }).first().click().catch(() => {});
   await p.getByRole("button", { name: /^Adicionar / }).first().click();
   await p.keyboard.press("Escape");
   await p.locator("[data-sonner-toast]").first().waitFor();
-  await p.addScriptTag({ content: axe });
+  await p.waitForFunction(() => { const x = document.querySelector("[data-sonner-toast][data-front=true]"); return x && getComputedStyle(x).opacity === "1"; }); // sem medir no meio da animação
   // avisos de trás da pilha ficam cobertos e semitransparentes de propósito (só o da frente é lido)
   const ve = await p.evaluate(async () => (await window.axe.run({ exclude: [['[data-sonner-toast][data-front="false"]']] }, { resultTypes: ["violations"] })).violations
     .filter((x) => x.impact === "serious" || x.impact === "critical").map((x) => `${x.id} (${x.nodes.length}) ${x.nodes[0]?.target?.join(" ")}`));

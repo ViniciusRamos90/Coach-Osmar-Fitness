@@ -92,6 +92,17 @@ describe("dias da semana definidos pelo personal", () => {
     expect(weekLetters(r)).toEqual(["A", null, "B", "A", null, null, null]);
     expect(studentPlan([{ ...r, studentId: "outro" }])).toBeNull(); // treino de outro aluno não aparece aqui
   });
+  it("o aluno só vê os exercícios que o personal colocou no treino ativo dele", async () => {
+    const { studentExercises } = await import("./session");
+    const library = ["supino", "remada", "rosca", "agachamento"].map((id) => ({ id }));
+    const mine = { ...routine(), status: "active" as const, studentId: "ana" };
+    const other = { ...routine(), id: "outro", status: "active" as const, studentId: "bia", sessions: [{ id: "x", name: "A", exercises: [makeRoutineExercise("rosca", 0)] }] };
+    const ids = (student: string, list = [mine, other]) => studentExercises(library, list, student).map((e) => e.id);
+    expect(ids("ana")).toEqual(["supino", "remada"]); // A e B do treino dela
+    expect(ids("bia")).toEqual(["rosca"]);
+    expect(ids("sem-treino")).toEqual([]);
+    expect(studentExercises(library, [{ ...mine, status: "draft" }], "ana")).toEqual([]); // rascunho não aparece
+  });
   it("sem dias marcados segue a sequência A, B", async () => {
     const { todayPlan } = await import("./session");
     expect(todayPlan([{ ...routine(), status: "active" }], [])).toMatchObject({ kind: "sequence", index: 0 });

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
-import { EXERCISES } from "@/data/mock";
+import { useStudentExercises } from "@/lib/local/db";
 import {
   MEASUREMENT_FIELDS,
   MUSCLE_GROUPS,
@@ -39,6 +39,7 @@ type Errors = Record<string, string>;
 interface ExRow { id: string; exerciseId?: string; name: string; sets: string; reps: string; loadKg: string }
 
 function WorkoutForm({ initial, onClose }: { initial?: Partial<Workout>; onClose: () => void }) {
+  const catalog = useStudentExercises() ?? [];
   const { addWorkout, updateWorkout } = useStore();
   const editing = !!initial?.id;
   const [name, setName] = useState(initial?.name ?? "");
@@ -96,7 +97,7 @@ function WorkoutForm({ initial, onClose }: { initial?: Partial<Workout>; onClose
       estimatedCalories: parseNum(calories),
       status,
       notes: notes.trim() || undefined,
-      exercises: rows.map((r) => ({ id: r.id, exerciseId: EXERCISES.find((x) => x.name === r.name.trim())?.id, name: r.name.trim(), sets: Number(r.sets), reps: Number(r.reps), loadKg: parseNum(r.loadKg) })),
+      exercises: rows.map((r) => ({ id: r.id, exerciseId: catalog.find((x) => x.name === r.name.trim())?.id, name: r.name.trim(), sets: Number(r.sets), reps: Number(r.reps), loadKg: parseNum(r.loadKg) })),
     };
     if (editing) {
       updateWorkout({ ...(initial as Workout), ...payload });
@@ -154,9 +155,9 @@ function WorkoutForm({ initial, onClose }: { initial?: Partial<Workout>; onClose
           </Button>
         </div>
         <datalist id="exercise-catalog">
-          {EXERCISES.map((e) => <option key={e.id} value={e.name} />)}
+          {catalog.map((e) => <option key={e.id} value={e.name} />)}
         </datalist>
-        {rows.length === 0 && <p className="text-xs text-muted-foreground">Nenhum exercício adicionado. Escolha do catálogo ou digite manualmente.</p>}
+        {rows.length === 0 && <p className="text-xs text-muted-foreground">Nenhum exercício adicionado. Escolha do seu treino ou digite manualmente.</p>}
         {rows.map((r, i) => (
           <div key={r.id} className="grid grid-cols-[1fr_auto] gap-2 rounded-lg border bg-surface p-2">
             <Input aria-label={`Exercício ${i + 1}`} list="exercise-catalog" value={r.name} onChange={(e) => updateRow(r.id, { name: e.target.value })} placeholder="Nome do exercício" />

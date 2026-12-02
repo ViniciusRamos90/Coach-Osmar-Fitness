@@ -61,6 +61,7 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 |---|---|
 | Mapa do corpo com as **imagens anatômicas enviadas pelo usuário** (`public/body/frente.webp`, `costas.webp`), no estilo do exemplo: fundo escuro, rótulos nas laterais com linha até o marcador no músculo, botão de girar. Frente: Ombros, Peito, Bíceps, Oblíquos, Abdutores, Quadríceps, Cardio, Abdômen, Antebraços, Adutores · Costas: Trapézio, Tríceps, Lombar, Costas, Glúteos, Posteriores, Panturrilhas, Cardio | e2e: `exercicios.mjs` › "mapa anatômico…", "girar para costas" |
 | Grupos novos (trapézio, lombar, oblíquos, antebraços, abdutores, adutores, cardio) deduzidos do nome do exercício; todo grupo tem exercícios | unit: `muscle-rules.test.ts` |
+| **O aluno só vê os exercícios que o personal colocou no treino ativo dele** (tela, mapa, busca, endereço direto, "Adicionar exercício" e sugestões); sem treino, mostra "Seu personal ainda não montou seu treino"; o personal continua com a biblioteca inteira | unit: `session.test.ts` › "o aluno só vê…" · e2e: `cenarios.mjs` › "aluno só vê os exercícios do treino dele" |
 | Grade com GIF grande; filtros em painel; favoritos | e2e: `exercicios.mjs` |
 | Grupos musculares corretos (flexora não é peito; crucifixo inverso não é peito) | unit: `catalog-integrity.test.ts` |
 
@@ -84,3 +85,8 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | "Montar treino" cria **um só** treino, já atribuído; depois vira "Editar treino" | e2e: `admin.mjs` › "montar treino cria um só…" |
 | Renomear o aluno renomeia o treino automático dele ("Treino de Ana") | e2e: `admin.mjs` › mesmo passo |
 | Escolher treino mostra de quem é cada treino (sem confundir treino com aluno) | e2e: `admin.mjs` › "escolher treino mostra de quem é cada treino" |
+
+## Banco de dados (Supabase)
+| Ajuste | Protegido por |
+|---|---|
+| O personal vê tudo; o aluno vê só o que é dele e só o treino ativo; sem convite não vê nada; convite de uso único, com validade e e-mail certo | `scripts/banco/regras.mjs` (roda no `validar`) |

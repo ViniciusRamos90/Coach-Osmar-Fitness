@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, ArrowDownAZ, ArrowLeft, ArrowUpZA, Check, ChevronDown, ChevronRight, LayoutGrid, List, SearchX, Star } from "lucide-react";
+import { AlertTriangle, ArrowDownAZ, ArrowLeft, ArrowUpZA, Check, ChevronDown, ChevronRight, Dumbbell, LayoutGrid, List, SearchX, Star } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button, EmptyState, LoadingState, SearchInput, Tag } from "@/components/common";
 import { filterExercises } from "@/components/exercise-catalog";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { BodyPicker } from "@/components/body-picker";
-import { exerciseRepo, useExerciseHistory, useExercises } from "@/lib/local/db";
+import { exerciseRepo, useExerciseHistory, useStudentExercises } from "@/lib/local/db";
 import { EQUIPMENT, EQUIPMENT_LABEL, MUSCLES, MUSCLE_LABEL, type Equipment, type Exercise, type Muscle } from "@/lib/local/models";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -24,16 +24,16 @@ export const Route = createFileRoute("/exercicios")({
   head: () => ({
     meta: [
       { title: "Exercícios — Coach Osmar" },
-      { name: "description", content: "Biblioteca de exercícios com mapa do corpo, busca, filtros, favoritos e demonstração animada." },
+      { name: "description", content: "Exercícios do seu treino com mapa do corpo, busca, filtros, favoritos e demonstração animada." },
       { property: "og:title", content: "Exercícios — Coach Osmar" },
-      { property: "og:description", content: "Biblioteca de exercícios com mapa do corpo e demonstração animada." },
+      { property: "og:description", content: "Exercícios do seu treino com mapa do corpo e demonstração animada." },
     ],
   }),
   component: ExercisesPage,
 });
 
 function ExercisesPage() {
-  const exercises = useExercises();
+  const exercises = useStudentExercises();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/exercicios" });
   const set = (patch: Partial<Search>, replace = false) => void navigate({ search: (s) => ({ ...s, ...patch }), replace });
@@ -42,8 +42,18 @@ function ExercisesPage() {
   if (!exercises) return <LoadingState />;
   return (
     <div className="page-enter">
-      {search.grupo ? <Results exercises={exercises} search={search} set={set} /> : <Landing exercises={exercises} set={set} />}
+      {search.ex && !selected && <p role="status" className="mb-4 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">Exercício não disponível: ele não faz parte do seu treino.</p>}
+      {exercises.length === 0 ? <NoPlan /> : search.grupo ? <Results exercises={exercises} search={search} set={set} /> : <Landing exercises={exercises} set={set} />}
       <ExerciseDetail exercise={selected} onClose={() => set({ ex: undefined })} />
+    </div>
+  );
+}
+
+function NoPlan() {
+  return (
+    <div className="space-y-4">
+      <h1 className="text-4xl font-bold tracking-tight">Exercícios</h1>
+      <EmptyState icon={Dumbbell} title="Seu personal ainda não montou seu treino" description="Os exercícios do seu treino aparecem aqui assim que ele ficar pronto." />
     </div>
   );
 }
@@ -61,7 +71,7 @@ function Landing({ exercises, set }: { exercises: Exercise[]; set: (p: Partial<S
       <SearchInput value="" onChange={(v) => set({ grupo: "todos", q: v })} placeholder="Buscar exercício…" label="Buscar exercício por nome" />
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={() => set({ grupo: "todos" })} className="flex min-h-14 items-center justify-between rounded-2xl bg-card px-4 text-left shadow-card hover:bg-elevated">
-          <span><span className="block font-semibold">Todos</span><span className="text-xs text-muted-foreground">{exercises.length} exercícios</span></span><ChevronRight className="size-4 text-muted-foreground" />
+          <span><span className="block font-semibold">Todos</span><span className="text-xs text-muted-foreground">{exercises.length} exercício{exercises.length === 1 ? "" : "s"}</span></span><ChevronRight className="size-4 text-muted-foreground" />
         </button>
         <button type="button" onClick={() => set({ grupo: "todos", fav: true })} className="flex min-h-14 items-center justify-between rounded-2xl bg-card px-4 text-left shadow-card hover:bg-elevated">
           <span><span className="flex items-center gap-1 font-semibold"><Star className="size-4 fill-primary text-primary" /> Favoritos</span><span className="text-xs text-muted-foreground">{favs} salvos</span></span><ChevronRight className="size-4 text-muted-foreground" />
@@ -153,8 +163,8 @@ function Results({ exercises, search, set }: { exercises: Exercise[]; search: Se
           </SheetHeader>
           <ul className="mt-2 divide-y">
             {(sheet === "grupo"
-              ? [{ v: null, l: "Todos os grupos" }, ...MUSCLES.map((m) => ({ v: m, l: MUSCLE_LABEL[m] }))]
-              : [{ v: null, l: "Todos os equipamentos" }, ...EQUIPMENT.map((m) => ({ v: m, l: EQUIPMENT_LABEL[m] }))]
+              ? [{ v: null, l: "Todos os grupos" }, ...MUSCLES.filter((m) => exercises.some((e) => e.muscleGroups.includes(m))).map((m) => ({ v: m, l: MUSCLE_LABEL[m] }))]
+              : [{ v: null, l: "Todos os equipamentos" }, ...EQUIPMENT.filter((m) => exercises.some((e) => e.equipment === m)).map((m) => ({ v: m, l: EQUIPMENT_LABEL[m] }))]
             ).map((o) => {
               const on = (sheet === "grupo" ? muscle : equip) === o.v;
               return (

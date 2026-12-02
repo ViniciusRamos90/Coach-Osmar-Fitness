@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { buildCatalog, buildLibrary } from "./catalog";
 import { resolveVisual } from "./exercise-media";
 import { isLibraryId, migrateMetadata, type ExerciseMetadata } from "./metadata";
+import { studentExercises } from "./session";
 import type { Anamnesis } from "@/components/onboarding";
 import { LOCAL_STUDENT_ID, planNameFor, type Exercise, type Routine, type Student, type UserPreferences, type WorkoutSession } from "./models";
 
@@ -179,10 +180,14 @@ export const useSessions = () => useLiveQuery(() => localDB().sessions.toArray()
 export const useActiveSession = () =>
   useLiveQuery(async () => (await localDB().sessions.where("status").equals("in_progress").first()) ?? null, []);
 
-export const useExercises = () => useLiveQuery(async () => {
+const allExercises = async () => {
   const list = mergeOverrides(baseLibrary(), await localDB().exerciseOverrides.toArray());
   return list.map((exercise) => ({ ...exercise, imageUrl: resolveVisual(exercise.id)?.src ?? exercise.imageUrl }));
-}, []);
+};
+/** Biblioteca completa: painel do personal e nomes/imagens de treinos já feitos. */
+export const useExercises = () => useLiveQuery(allExercises, []);
+/** O que o aluno pode consultar: só os exercícios do treino ativo dele. */
+export const useStudentExercises = () => useLiveQuery(async () => studentExercises(await allExercises(), await localDB().routines.toArray()), []);
 export const useRoutines = () => useLiveQuery(() => localDB().routines.toArray(), []);
 export const useExerciseHistory = (exerciseId: string | null) =>
   useLiveQuery(async () => {

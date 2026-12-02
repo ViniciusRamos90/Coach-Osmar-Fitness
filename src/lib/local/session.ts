@@ -66,6 +66,12 @@ export function studentPlan(routines: Routine[], studentId = LOCAL_STUDENT_ID): 
     .sort((a, b) => a.order - b.order)[0] ?? null;
 }
 
+/** Exercícios que o aluno pode ver: só os que o personal colocou no treino ativo dele. */
+export function studentExercises<T extends { id: string }>(library: T[], routines: Routine[], studentId = LOCAL_STUDENT_ID): T[] {
+  const ids = new Set(studentPlan(routines, studentId)?.sessions.flatMap((s) => s.exercises.map((e) => e.exerciseId)));
+  return library.filter((e) => ids.has(e.id));
+}
+
 /** Próxima sessão na sequência A, B, C…: a seguinte à última concluída do treino do aluno. */
 export function nextSession(routines: Routine[], sessions: WorkoutSession[]): { routine: Routine; index: number } | null {
   const routine = studentPlan(routines);
