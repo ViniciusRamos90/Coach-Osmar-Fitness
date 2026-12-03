@@ -146,7 +146,8 @@ await scenario("toque duplo em 'Novo treino' e 'Montar treino' cria um só", asy
   await p.getByRole("listitem", { name: /deste aparelho/ }).getByRole("button", { name: "Montar treino" }).dblclick();
   await p.waitForURL(/\/admin\/treinos\/./);
   await p.waitForTimeout(500);
-  expectTrue((await countRows(p, "routines", "x.studentId === 'local'")) === 1, "Montar treino duplicou");
+  const made = await countRows(p, "routines", "x.studentId === 'local'");
+  expectTrue(made === 1, "Montar treino criou " + made);
 });
 
 await scenario("nomes e e-mails longos não estouram a tela", async (p) => {
@@ -263,6 +264,34 @@ await scenario("aluno só vê os exercícios do treino dele", async (p) => {
   await p.getByRole("button", { name: "Adicionar exercício" }).first().click();
   await p.getByRole("dialog").getByLabel("Buscar exercício na biblioteca").fill("rosca direta");
   await p.getByRole("dialog").getByRole("button", { name: /Rosca Direta/i }).first().waitFor();
+});
+
+// 10c) Calendário: tocar no dia mostra o treino feito; setas voltam semanas
+await scenario("calendário mostra o que foi treinado em cada dia", async (p) => {
+  await withPlan(p);
+  const when = (days) => { const d = new Date(); d.setDate(d.getDate() - days); d.setHours(8, 0, 0, 0); return d; };
+  const wd = (new Date().getDay() + 6) % 7;
+  const s = when(wd + 7).toISOString(); // segunda da semana passada
+  await putRows(p, "sessions", [{ id: "cal", name: "Plano Teste · Treino A", routineId: "plano-teste", routineSessionId: "sA", startedAt: s, endedAt: new Date(Date.parse(s) + 40 * 6e4).toISOString(), status: "completed", plan: [], setLogs: [{ id: "c1", exerciseId: "ex-supino-reto-barra", setNumber: 1, reps: 10, load: 55, loadUnit: "kg", status: "done", createdAt: s, updatedAt: s }] }]);
+  await p.reload({ waitUntil: "networkidle" });
+  const cal = p.getByRole("region", { name: "Calendário de treinos" });
+  expectTrue(await cal.getByRole("button", { name: "Próxima semana" }).isDisabled(), "deixou ir para o futuro");
+  await cal.getByRole("button", { name: "Semana anterior" }).click();
+  await cal.getByText("Semana passada").waitFor();
+  await cal.getByRole("button", { name: /: treinou A$/ }).click();
+  const d = p.getByRole("dialog");
+  await d.getByText("Você treinou: Treino A.").waitFor();
+  await d.getByText("10 reps × 55 kg").waitFor();
+  await d.getByText(/40 min/).waitFor();
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: `${out}/calendario-dia.png` });
+  await p.keyboard.press("Escape");
+  await cal.getByRole("button", { name: /: não treinou$/ }).first().click();
+  await d.getByText("Você não treinou neste dia.").waitFor();
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: `${out}/calendario.png` });
+  expectTrue(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), "conteúdo saindo da tela");
 });
 
 // 11) Acessibilidade automática (axe) nas telas principais: sem violações graves

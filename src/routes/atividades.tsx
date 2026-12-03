@@ -5,11 +5,12 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, ConfirmDialog, EmptyState, LoadingState, StatusBadge } from "@/components/common";
 import { WorkoutDetails } from "@/components/workouts";
+import { fmtMinutes, SessionSets, sessionWhen } from "@/components/session-details";
 import { useStore } from "@/lib/store";
 import { parseISODate } from "@/lib/format";
 import { groupLabel, type Workout } from "@/lib/types";
-import { sessionRepo, useExercises, useSessions } from "@/lib/local/db";
-import { buildActivities, groupByMonth, inLastDays, periodStats, setsByExercise, type Activity } from "@/lib/local/history";
+import { sessionRepo, useSessions } from "@/lib/local/db";
+import { buildActivities, groupByMonth, inLastDays, periodStats, type Activity } from "@/lib/local/history";
 import type { WorkoutSession } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +39,6 @@ const KINDS = [
   { v: "avulso", l: "Outras atividades" },
 ] as const;
 
-const fmtMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m} min`);
 const fmtInt = (n: number) => Math.round(n).toLocaleString("pt-BR");
 
 function Atividades() {
@@ -169,39 +169,16 @@ function ActivityRow({ a, onOpen }: { a: Activity; onOpen: () => void }) {
 }
 
 function SessionDetails({ session, onClose, onDelete }: { session: WorkoutSession | null; onClose: () => void; onDelete: () => void }) {
-  const exercises = useExercises();
-  const byId = new Map((exercises ?? []).map((e) => [e.id, e]));
-  const groups = session ? setsByExercise(session) : [];
-  const start = session ? new Date(session.startedAt) : null;
-  const minutes = session?.endedAt ? Math.max(1, Math.round((new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime()) / 60000)) : 0;
   return (
     <Dialog open={!!session} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
-        {session && start && (
+        {session && (
           <>
             <DialogHeader className="text-left">
               <DialogTitle className="pr-6">{session.name}</DialogTitle>
-              <DialogDescription>
-                {start.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })} · {start.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · {fmtMinutes(minutes)}
-              </DialogDescription>
+              <DialogDescription>{sessionWhen(session)}</DialogDescription>
             </DialogHeader>
-            {groups.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma série registrada.</p> : (
-              <ul className="space-y-3">
-                {groups.map((g) => (
-                  <li key={g.exerciseId} className="rounded-xl bg-surface p-3">
-                    <p className="font-semibold leading-snug">{byId.get(g.exerciseId)?.name ?? "Exercício"}</p>
-                    <ol className="mt-2 space-y-1 text-sm">
-                      {g.logs.map((l) => (
-                        <li key={l.id} className="flex items-center gap-3">
-                          <span className={cn("flex size-7 items-center justify-center rounded-md text-xs font-bold text-white", l.status === "done" ? "bg-success" : "bg-muted-foreground/50")}>{l.setNumber}ª</span>
-                          {l.status === "done" ? <span className="tabular-nums">{l.reps} reps × {l.load} {l.loadUnit}</span> : <span className="text-muted-foreground">Pulada</span>}
-                        </li>
-                      ))}
-                    </ol>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <SessionSets session={session} />
             <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={onDelete}><Trash2 className="size-4" /> Remover do histórico</Button>
           </>
         )}

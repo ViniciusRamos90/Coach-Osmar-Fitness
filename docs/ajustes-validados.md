@@ -35,6 +35,7 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Tela se chama **"Meu Treino"** | e2e: `flow.mjs` › "Meu Treino mostra o treino…" |
 | Treino do dia segue os **dias da semana definidos pelo personal**; dia sem treino mostra descanso + próximo | unit: `session.test.ts` › "dias da semana definidos pelo personal" |
 | Sem dias marcados, segue a sequência A → B → C | unit: `session.test.ts` › "sem dias marcados segue a sequência" |
+| Calendário da semana **tocável**: mostra o treino feito (letra, cargas, duração), "não treinou" ou o treino marcado; setas voltam às semanas anteriores | unit: `progress.test.ts` · e2e: `cenarios.mjs` › "calendário mostra…" |
 | Prévia do treino com botão "Iniciar A" | e2e: `flow.mjs` |
 
 ## Tela de treino (estilo Next Fit)
@@ -79,6 +80,7 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Descanso entre séries só com as opções **30s, 60s, 90s, 120s** | `REST_OPTIONS` em `models.ts` · e2e: `admin.mjs` |
 | Editor mostra **séries, repetições (− e +) e descanso** desde o início, num cartão "Séries, repetições e descanso" por treino (padrão para os exercícios novos + "Aplicar a todos"); cada exercício pode ser ajustado | unit: `rest-defaults.test.ts` · e2e: `admin.mjs` › "treino A: padrão…", "supino herda o padrão…" |
 | **Descanso entre exercícios** (30/60/90/120s) por treino: ao terminar o último set de um exercício o aluno vê "Descanso até o próximo exercício" com esse tempo; **sem escolha ("Nenhum"), não aparece descanso** ao trocar de exercício | unit: `rest-defaults.test.ts` · e2e: `admin.mjs` › "30s entre séries e 90s entre exercícios" |
+| **Ver evolução** do aluno (só leitura): resumo, treinos feitos com cargas, gráfico por exercício, peso e medidas, alerta de 7 dias sem treinar | unit: `progress.test.ts` · e2e: `login.mjs` › "personal vê a evolução…" |
 | Dias da semana por treino (A, B, C…), um treino por dia | unit: `routines.test.ts` › "painel do personal" |
 | Cadastro do aluno com **e-mail obrigatório** (validado) | unit: `invite.test.ts` · e2e: `admin.mjs` |
 | Convite **só por link** ("Compartilhar link" e "Copiar link"; sem e-mail e sem WhatsApp — decisão do usuário em 02/12/2026); o personal envia como preferir; só marca "Convite enviado" quando ele **confirma** | unit: `invite.test.ts` · e2e: `admin.mjs` › "convite só por link…" |

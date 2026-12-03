@@ -67,6 +67,8 @@ async function backend(route) {
   } else {
     const t = `public.${ident(last)}`;
     const where = [...u.searchParams].filter(([k]) => k !== "select").map(([k, v]) => `${ident(k)} = ${lit(v.replace(/^eq\./, ""))}`).join(" and ") || "true";
+    const embed = /,series_feitas\(\*\)/.test(u.searchParams.get("select") ?? "");
+    if (embed) { res = await as(uid, `select t.*, (select coalesce(jsonb_agg(s), '[]') from public.series_feitas s where s.treino_id = t.id) series_feitas from ${t} t where ${where}`); return res.error ? send(400, res.error) : send(200, res.rows); }
     const cols = (u.searchParams.get("select") ?? "*").split(",").map((c) => (c === "*" ? c : ident(c))).join(",");
     const m = r.method(), v = m === "GET" || m === "DELETE" ? {} : body();
     res = await as(uid, m === "GET" ? `select ${cols} from ${t} where ${where}`
@@ -274,6 +276,32 @@ await step("aluna treina sem servidor; quando volta, tudo vai para o banco", ana
   await go(p, "/perfil");
   await p.getByText("Dados salvos na sua conta.").waitFor();
   expectTrue((await p.getByRole("button", { name: "Restaurar dados iniciais" }).count()) === 0, "dados de demonstração com conta");
+});
+await step("aluna toca no dia de hoje e vê o que treinou", ana, async (p) => {
+  await go(p, "/hoje");
+  await p.getByRole("button", { name: /: treinou A$/ }).click();
+  await p.getByRole("dialog").getByText("Você treinou: Treino A.").waitFor();
+  await p.getByRole("dialog").getByText(/× 42.5 kg/).waitFor();
+  await p.keyboard.press("Escape");
+});
+await step("personal vê a evolução da aluna; outro personal não", coach, async (p) => {
+  await go(p, "/admin");
+  await p.getByRole("listitem", { name: "Ana Lima" }).getByRole("link", { name: "Ver evolução" }).click();
+  await p.getByRole("region", { name: "Resumo" }).getByText("Hoje").waitFor();
+  await p.getByText("Primeiro registro:").waitFor();
+  await p.getByText("42,5 kg").first().waitFor();
+  await p.getByText(/Peso 69,5 kg/).waitFor();
+  expectTrue(/^\d{2}\/\d{2}\/\d{4} Peso/.test(await p.getByRole("listitem").filter({ hasText: "Peso 69,5 kg" }).innerText()), "data da medida estranha");
+  await p.waitForTimeout(400);
+  await fits(p); await axe(p);
+  await p.screenshot({ path: `${out}/evolucao.png`, fullPage: true });
+  await p.getByRole("region", { name: "Treinos feitos" }).getByRole("button").first().click();
+  await p.getByRole("dialog").getByText(/× 42.5 kg/).waitFor();
+  await p.keyboard.press("Escape");
+  const url = p.url();
+  await go(owner, url);
+  await owner.getByText("Este aluno ainda não fez nenhum treino.").waitFor(); // o banco não entrega nada
+  expectTrue((await owner.getByText("42,5").count()) === 0, "dono viu a carga da aluna");
 });
 await step("personal edita o treino e a mudança chega; em outro computador ele vê tudo", coach, async (p) => {
   await go(p, "/admin/treinos");

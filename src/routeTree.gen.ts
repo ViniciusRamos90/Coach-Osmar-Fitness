@@ -25,6 +25,7 @@ import { Route as TreinoRouteImport } from './routes/treino'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminMarcaRouteImport } from './routes/admin.marca'
 import { Route as AdminPersonalsRouteImport } from './routes/admin.personals'
+import { Route as AdminAlunosIdRouteImport } from './routes/admin.alunos.$id'
 import { Route as AdminTreinosIndexRouteImport } from './routes/admin.treinos.index'
 import { Route as AdminTreinosIdRouteImport } from './routes/admin.treinos.$id'
 
@@ -108,6 +109,11 @@ const AdminPersonalsRoute = AdminPersonalsRouteImport.update({
   path: '/personals',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAlunosIdRoute = AdminAlunosIdRouteImport.update({
+  id: '/alunos/$id',
+  path: '/alunos/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTreinosIndexRoute = AdminTreinosIndexRouteImport.update({
   id: '/treinos/',
   path: '/treinos/',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/admin/marca': typeof AdminMarcaRoute
   '/admin/personals': typeof AdminPersonalsRoute
   '/admin/': typeof AdminIndexRoute
+  '/admin/alunos/$id': typeof AdminAlunosIdRoute
   '/admin/treinos/$id': typeof AdminTreinosIdRoute
   '/admin/treinos/': typeof AdminTreinosIndexRoute
 }
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/admin/marca': typeof AdminMarcaRoute
   '/admin/personals': typeof AdminPersonalsRoute
   '/admin': typeof AdminIndexRoute
+  '/admin/alunos/$id': typeof AdminAlunosIdRoute
   '/admin/treinos/$id': typeof AdminTreinosIdRoute
   '/admin/treinos': typeof AdminTreinosIndexRoute
 }
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/admin/marca': typeof AdminMarcaRoute
   '/admin/personals': typeof AdminPersonalsRoute
   '/admin/': typeof AdminIndexRoute
+  '/admin/alunos/$id': typeof AdminAlunosIdRoute
   '/admin/treinos/$id': typeof AdminTreinosIdRoute
   '/admin/treinos/': typeof AdminTreinosIndexRoute
 }
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/admin/marca'
     | '/admin/personals'
     | '/admin/'
+    | '/admin/alunos/$id'
     | '/admin/treinos/$id'
     | '/admin/treinos/'
   fileRoutesByTo: FileRoutesByTo
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/admin/marca'
     | '/admin/personals'
     | '/admin'
+    | '/admin/alunos/$id'
     | '/admin/treinos/$id'
     | '/admin/treinos'
   id:
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/admin/marca'
     | '/admin/personals'
     | '/admin/'
+    | '/admin/alunos/$id'
     | '/admin/treinos/$id'
     | '/admin/treinos/'
   fileRoutesById: FileRoutesById
@@ -371,6 +383,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPersonalsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/alunos/$id': {
+      id: '/admin/alunos/$id'
+      path: '/alunos/$id'
+      fullPath: '/admin/alunos/$id'
+      preLoaderRoute: typeof AdminAlunosIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/treinos/': {
       id: '/admin/treinos/'
       path: '/treinos'
@@ -392,6 +411,7 @@ interface AdminRouteChildren {
   AdminMarcaRoute: typeof AdminMarcaRoute
   AdminPersonalsRoute: typeof AdminPersonalsRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminAlunosIdRoute: typeof AdminAlunosIdRoute
   AdminTreinosIdRoute: typeof AdminTreinosIdRoute
   AdminTreinosIndexRoute: typeof AdminTreinosIndexRoute
 }
@@ -400,6 +420,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminMarcaRoute: AdminMarcaRoute,
   AdminPersonalsRoute: AdminPersonalsRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminAlunosIdRoute: AdminAlunosIdRoute,
   AdminTreinosIdRoute: AdminTreinosIdRoute,
   AdminTreinosIndexRoute: AdminTreinosIndexRoute,
 }

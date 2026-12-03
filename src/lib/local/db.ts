@@ -116,6 +116,7 @@ export const metadataRepo = {
 };
 
 export const routineRepo = {
+  all: () => localDB().routines.toArray(),
   save: (r: Routine, msg = "Treino salvo") => safeWrite(() => localDB().routines.put({ ...r, updatedAt: new Date().toISOString() }), msg),
   remove: (id: string) => safeWrite(() => localDB().routines.delete(id), "Treino excluído"),
   saveMany: (list: Routine[]) => safeWrite(() => localDB().routines.bulkPut(list)),

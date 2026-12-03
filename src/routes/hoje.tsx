@@ -3,9 +3,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, CircleCheck, Clock, Coffee, Dumbbell, Layers, Play, Repeat, RotateCcw, Timer, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, EmptyState, LoadingState, Panel, SectionTitle } from "@/components/common";
+import { WeekCalendar } from "@/components/week-calendar";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { sessionRepo, useActiveSession, useExercises, useRoutines, useSessions } from "@/lib/local/db";
-import { doneThisWeek, estimateMinutes, repRange, startSession, todayPlan, weekLetters, weekSummary } from "@/lib/local/session";
+import { doneThisWeek, estimateMinutes, repRange, startSession, todayPlan, weekSummary } from "@/lib/local/session";
 import { MUSCLE_LABEL, newId, type Routine } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
 
@@ -39,10 +40,8 @@ function MeuPlano() {
 
   const next = todayPlan(routines, sessions);
   const plan = next?.routine;
-  const letters = weekLetters(plan ?? null);
   const week = weekSummary(sessions);
   const doneSet = doneThisWeek(sessions);
-  const today = new Date().toDateString();
   const begin = async (s: Parameters<typeof sessionRepo.start>[0]) => {
     if (starting.current) return; // toque duplo
     starting.current = true;
@@ -54,22 +53,10 @@ function MeuPlano() {
       <div>
         <p className="text-sm text-muted-foreground">{todayLabel()}</p>
         <h1 className="text-4xl font-bold tracking-tight">Meu Treino</h1>
-        {plan && <p className="text-sm text-muted-foreground">{plan.name} · {plural(plan.sessions.filter((s) => s.exercises.length).length, "treino", "treinos")} · montado pelo seu personal</p>}
+        {plan && <p className="break-words text-sm text-muted-foreground">{plan.name} · {plural(plan.sessions.filter((s) => s.exercises.length).length, "treino", "treinos")} · montado pelo seu personal</p>}
       </div>
 
-      <ul className="grid grid-cols-7 gap-1.5" aria-label="Semana atual">
-        {week.days.map((d, i) => {
-          const isToday = d.date.toDateString() === today;
-          return (
-            <li key={i} className={cn("flex flex-col items-center gap-1 rounded-xl py-2 text-xs shadow-card", isToday ? "hero shadow-float" : "bg-card")}>
-              <span className={isToday ? "font-semibold" : "text-muted-foreground"}>{DAY[i]}</span>
-              <span className="num text-lg font-bold">{d.date.getDate()}</span>
-              {letters[i] && <span className={cn("text-[10px] font-bold", isToday ? "text-white" : "text-brand")} aria-label={`Treino ${letters[i]}`}>{letters[i]}</span>}
-              <span className={cn("size-1.5 rounded-full", d.trained ? (isToday ? "bg-white" : "bg-success") : isToday ? "bg-white/30" : "bg-border")} role="img" aria-label={d.trained ? "Treinou" : "Sem treino"} />
-            </li>
-          );
-        })}
-      </ul>
+      <WeekCalendar sessions={sessions} routines={routines} />
 
       {active ? (
         <section className="hero rounded-3xl p-5 shadow-float">

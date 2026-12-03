@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
-import { isEmail } from "@/lib/local/models";
+import { isEmail, type WorkoutSession } from "@/lib/local/models";
+import { measureIn, sessionIn } from "@/lib/sync-map";
+import type { BodyMeasurement } from "@/lib/types";
 import { setBrand, type Brand } from "@/lib/brand";
 import { flushAll, startSync, wipeLocal } from "@/lib/sync";
 
@@ -133,6 +135,21 @@ export async function ensureStudent(s: { id: string; name: string }): Promise<bo
   const ins = await db.from("alunos").insert({ id: s.id, nome: s.name });
   if (ins.error && ins.error.code !== "23505") fail(ins.error.message); // já enviado pela sincronização
   return false;
+}
+
+export interface StudentProgress { sessions: WorkoutSession[]; measurements: BodyMeasurement[] }
+/** O que o aluno registrou. As regras do banco só entregam ao personal dele. */
+export async function loadStudentProgress(id: string): Promise<StudentProgress> {
+  const [t, m] = await Promise.all([
+    db.from("treinos_feitos").select("*,series_feitas(*)").eq("aluno_id", id),
+    db.from("medidas").select("*").eq("aluno_id", id),
+  ]);
+  const bad = t.error ?? m.error;
+  if (bad) fail(bad.message);
+  return {
+    sessions: (t.data as Record<string, unknown>[]).map((r) => sessionIn({ ...r, series: r["series_feitas"] })),
+    measurements: (m.data as Record<string, unknown>[]).map(measureIn),
+  };
 }
 
 /** Apaga o aluno e o histórico dele no servidor. */

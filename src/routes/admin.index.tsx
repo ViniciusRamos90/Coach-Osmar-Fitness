@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckCircle2, ClipboardList, IdCard, KeyRound, MoreVertical, Pencil, Plus, Send, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
+import { CheckCircle2, ClipboardList, IdCard, KeyRound, LineChart, MoreVertical, Pencil, Plus, Send, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -50,11 +50,12 @@ function AdminStudents() {
     try { await openOrCreate(s); } finally { busy.current = false; }
   };
   const openOrCreate = async (s: Student) => {
-    const current = planOf(s);
-    if (current) { void navigate({ to: "/admin/treinos/$id", params: { id: current.id } }); return; }
+    // pergunta ao banco na hora: a lista da tela pode estar atrasada num toque duplo
+    const current = (await routineRepo.all()).find((r) => ownerOf(r) === s.id);
+    if (current) { await navigate({ to: "/admin/treinos/$id", params: { id: current.id } }); return; }
     const r = { ...createPlan(planNameFor(s.name), routines.length), studentId: s.id };
     if ((await routineRepo.save(r, "")) && (await routineRepo.assign(r.id, s.id, `Treino criado para ${s.name}`))) {
-      void navigate({ to: "/admin/treinos/$id", params: { id: r.id } });
+      await navigate({ to: "/admin/treinos/$id", params: { id: r.id } });
     }
   };
 
@@ -114,6 +115,7 @@ function AdminStudents() {
                     </>
                   ) : <p className="text-muted-foreground">Sem treino atribuído</p>}
                 </div>
+                {admin && <Button variant="outline" asChild className="mt-3 min-h-11"><Link to="/admin/alunos/$id" params={{ id: s.id }}><LineChart className="size-4" /> Ver evolução</Link></Button>}
                 <div className="mt-3 flex gap-2">
                   {!isDevice && !s.invitedAt && <Button variant="outline" className="min-h-11 flex-1" onClick={() => setInviting(s)}><Send className="size-4" /> Convidar</Button>}
                   <Button className="min-h-11 flex-1" onClick={() => void openPlanFor(s)}>{plan ? <><Pencil className="size-4" /> Editar treino</> : <><Plus className="size-4" /> Montar treino</>}</Button>

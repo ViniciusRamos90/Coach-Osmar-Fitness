@@ -54,7 +54,7 @@ export const workoutIn = (r: Row): Workout => clean({ id: r.id, name: r.nome, da
 
 const n = (v: unknown) => (v === null || v === undefined ? undefined : Number(v));
 export const measureOut = (m: BodyMeasurement): Row => ({ id: m.id, data: m.date, peso: m.weightKg || null, cintura: m.waistCm || null, abdomen: m.abdomenCm || null, peito: m.chestCm || null, quadril: m.hipCm || null, braco: m.armCm || null, coxa: m.thighCm || null, obs: m.notes || null });
-export const measureIn = (r: Row): BodyMeasurement => clean({ id: r.id, date: r.data, weightKg: n(r.peso_kg), waistCm: n(r.cintura_cm), abdomenCm: n(r.abdomen_cm), chestCm: n(r.peito_cm), hipCm: n(r.quadril_cm), armCm: n(r.braco_cm), thighCm: n(r.coxa_cm), notes: r.observacao ?? undefined }) as BodyMeasurement;
+export const measureIn = (r: Row): BodyMeasurement => clean({ id: r.id, date: String(r.data).slice(0, 10), weightKg: n(r.peso_kg), waistCm: n(r.cintura_cm), abdomenCm: n(r.abdomen_cm), chestCm: n(r.peito_cm), hipCm: n(r.quadril_cm), armCm: n(r.braco_cm), thighCm: n(r.coxa_cm), notes: r.observacao ?? undefined }) as BodyMeasurement;
 
 /** Impressão digital do que seria enviado: igual = nada a enviar. */
 export function fingerprint(v: unknown): string {
