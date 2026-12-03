@@ -195,6 +195,46 @@ await step("convite numa instalação nova: cadastro uma vez só", async () => {
   await q.getByRole("radio", { name: "Pernas" }).click();
   await q.getByText("Avançado", { exact: true }).waitFor();
   await q.screenshot({ path: `${out}/onboarding-experiencia.png` });
+  // horário e nascimento por lista simples (sem relógio nem calendário do celular)
+  await q.getByText("Avançado", { exact: true }).click();
+  await q.getByText("Academia equipada").click();
+  await q.getByText("Incluir cardio", { exact: true }).click();
+  await q.getByRole("button", { name: "Continuar" }).click();
+  if (await q.locator('input[type="time"], input[type="date"]').count()) throw new Error("ainda usa o relógio do celular");
+  await q.getByLabel("Horário do treino").selectOption("07:30");
+  await q.waitForTimeout(400);
+  await q.screenshot({ path: `${out}/onboarding-hora.png` });
+  await q.getByRole("button", { name: "Continuar" }).click();
+  await q.getByRole("button", { name: "Continuar" }).click();
+  await q.getByRole("radio", { name: "Feminino" }).click();
+  await q.getByLabel("Ano").waitFor();
+  await q.getByRole("button", { name: "Continuar" }).click();
+  await q.getByRole("alert").filter({ hasText: "Escolha dia, mês e ano" }).waitFor(); // vazio não passa
+  await q.getByLabel("Dia").selectOption("31");
+  await q.getByLabel("Mês").selectOption("02");
+  if ((await q.getByLabel("Dia").inputValue()) !== "") throw new Error("aceitou 31 de fevereiro");
+  await q.getByLabel("Dia").selectOption("29");
+  await q.getByLabel("Ano").selectOption("1991");
+  if ((await q.getByLabel("Dia").inputValue()) !== "") throw new Error("aceitou 29/02 em ano comum");
+  await q.getByLabel("Ano").selectOption("1992");
+  await q.getByLabel("Dia").selectOption("29");
+  await q.waitForTimeout(400);
+  await q.screenshot({ path: `${out}/onboarding-nascimento.png` });
+  if (await q.getByRole("alert").filter({ hasText: "Escolha dia" }).count()) throw new Error("aviso continua com data certa");
+  if (await q.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error("data saindo da tela");
+  await q.getByRole("button", { name: "Continuar" }).click();
+  await q.getByRole("textbox", { name: "cm" }).fill("165");
+  await q.getByRole("button", { name: "Continuar" }).click();
+  await q.getByRole("textbox", { name: "kg" }).fill("60");
+  await q.getByRole("button", { name: "Continuar" }).click();
+  await q.getByText("Qual seu peso ideal?").waitFor();
+  await q.getByRole("textbox", { name: "kg" }).fill("58");
+  await q.getByRole("button", { name: "Continuar" }).click();
+  await q.getByRole("button", { name: "Começar meu treino" }).click({ timeout: 15000 });
+  await q.getByRole("button", { name: "Sim, eu me comprometo" }).click();
+  await q.waitForFunction(() => localStorage.getItem("coach-osmar:anamnese:local"));
+  const saved = await q.evaluate(() => JSON.parse(localStorage.getItem("coach-osmar:anamnese:local")));
+  if (saved.time !== "07:30" || saved.birth !== "1992-02-29") throw new Error("salvou " + saved.time + " " + saved.birth);
   // simula o fim do questionário e confere que ele não volta
   await q.evaluate(() => localStorage.setItem("coach-osmar:anamnese:local", JSON.stringify({ goal: "ganhar", challenge: "x", focus: "x", experience: "avancado", gym: "equipada", cardio: true, days: [0, 3], time: "19:00", sex: "Feminino", birth: "1990-01-01", heightCm: 165, weightKg: 60, targetKg: 58, completedAt: new Date().toISOString() })));
   await q.goto(base + "/perfil", { waitUntil: "networkidle" });

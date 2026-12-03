@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, Dumbbell, Flame, Target, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Dumbbell, Flame, Target, TrendingDown, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { buildPlan } from "@/lib/calc";
@@ -129,7 +129,7 @@ const STEPS = [
 type Step = (typeof STEPS)[number];
 
 function age(birth: string) {
-  const b = new Date(birth);
+  const b = new Date(`${birth}T12:00:00`); // meio-dia: não muda de dia por causa do fuso
   const n = new Date();
   let a = n.getFullYear() - b.getFullYear();
   if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--;
@@ -190,6 +190,47 @@ function NumberField({ id, value, onChange, unit, placeholder }: { id: string; v
   );
 }
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** Horários de meia em meia hora, das 05:00 às 23:30. */
+const TIMES = Array.from({ length: 38 }, (_, k) => `${pad2(5 + Math.floor(k / 2))}:${k % 2 ? "30" : "00"}`);
+const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+/** Lista simples do próprio celular (sem relógio nem calendário). */
+function PickList({ label, value, onChange, options, className, hint }: { label: string; value: string; onChange: (v: string) => void; options: { v: string; l: string }[]; className?: string; hint?: string }) {
+  return (
+    <div className={cn("relative min-w-0", className)}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
+        className="h-14 w-full appearance-none rounded-2xl border bg-card pl-4 pr-9 text-foreground shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {hint && <option value="" disabled>{hint}</option>}
+        {options.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+    </div>
+  );
+}
+
+/** Dia, mês e ano em listas. Só devolve a data quando os três foram escolhidos. */
+function BirthField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [p, setP] = useState(() => { const [y = "", m = "", d = ""] = value.split("-"); return { y, m, d }; });
+  const days = p.m ? new Date(Number(p.y || 2000), Number(p.m), 0).getDate() : 31; // sem ano ainda: aceita 29/02
+  const change = (patch: Partial<typeof p>) => {
+    const n = { ...p, ...patch };
+    const max = n.m ? new Date(Number(n.y || 2000), Number(n.m), 0).getDate() : 31;
+    if (Number(n.d) > max) n.d = ""; // ex.: 31 de fevereiro
+    setP(n);
+    onChange(n.y && n.m && n.d ? `${n.y}-${n.m}-${n.d}` : "");
+  };
+  const year = new Date().getFullYear();
+  const seq = (n: number, f: (k: number) => { v: string; l: string }) => Array.from({ length: n }, (_, k) => f(k));
+  return (
+    <div role="group" aria-label="Data de nascimento" className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2">
+      <PickList label="Dia" hint="Dia" value={p.d} onChange={(d) => change({ d })} options={seq(days, (k) => ({ v: pad2(k + 1), l: String(k + 1) }))} />
+      <PickList label="Mês" hint="Mês" value={p.m} onChange={(m) => change({ m })} options={MONTHS.map((l, k) => ({ v: pad2(k + 1), l }))} />
+      <PickList label="Ano" hint="Ano" value={p.y} onChange={(y) => change({ y })} options={seq(89, (k) => ({ v: String(year - 12 - k), l: String(year - 12 - k) }))} />
+    </div>
+  );
+}
+
 /* ---------------- Flow ---------------- */
 
 export function Onboarding({ onDone }: { onDone: (a: Anamnesis) => void }) {
@@ -198,7 +239,7 @@ export function Onboarding({ onDone }: { onDone: (a: Anamnesis) => void }) {
   const [progress, setProgress] = useState(0);
   const [d, setD] = useState<Draft>({
     goal: "", challenge: "", focus: "", experience: "", gym: "", cardio: true,
-    days: [0, 1, 3, 4], time: "19:00", sex: "", birth: "2000-01-01",
+    days: [0, 1, 3, 4], time: "19:00", sex: "", birth: "",
     height: data.profile.heightCm ? String(data.profile.heightCm) : "",
     weight: data.profile.initialWeightKg ? String(data.profile.initialWeightKg).replace(".", ",") : "",
     target: "",
@@ -237,7 +278,7 @@ export function Onboarding({ onDone }: { onDone: (a: Anamnesis) => void }) {
   };
   const errors: Partial<Record<Step, string>> = {
     days: "Escolha pelo menos um dia.",
-    birth: "Informe uma data válida (idade entre 12 e 100 anos).",
+    birth: "Escolha dia, mês e ano (idade entre 12 e 100 anos).",
     height: "Altura entre 100 e 250 cm.",
     weight: "Peso entre 30 e 300 kg.",
     target: "Peso entre 30 e 300 kg.",
@@ -359,8 +400,7 @@ export function Onboarding({ onDone }: { onDone: (a: Anamnesis) => void }) {
       body = (
         <Question title="Que horas você quer treinar?" subtitle="Todos os dias de treino">
           <div className="flex justify-center py-8">
-            <Input type="time" aria-label="Horário do treino" value={d.time} onChange={(e) => set("time", e.target.value)}
-              className="h-20 w-48 border-0 border-b-2 border-primary bg-transparent text-center text-4xl font-bold tabular shadow-none focus-visible:ring-0 md:text-4xl" />
+            <PickList label="Horário do treino" value={d.time} onChange={(v) => set("time", v)} options={TIMES.map((t) => ({ v: t, l: t }))} className="w-40 text-2xl font-bold" />
           </div>
         </Question>
       );
@@ -386,9 +426,7 @@ export function Onboarding({ onDone }: { onDone: (a: Anamnesis) => void }) {
     case "birth":
       body = (
         <Question title="Quando você nasceu?" subtitle="Metabolismo e recuperação mudam com a idade. Seu plano acompanha isso.">
-          <div className="flex justify-center py-8">
-            <Input type="date" aria-label="Data de nascimento" value={d.birth} onChange={(e) => set("birth", e.target.value)} className="h-14 w-60 text-center text-lg" />
-          </div>
+          <div className="py-8"><BirthField value={d.birth} onChange={(v) => set("birth", v)} /></div>
         </Question>
       );
       break;
@@ -469,7 +507,7 @@ export function Onboarding({ onDone }: { onDone: (a: Anamnesis) => void }) {
           </div>
         )}
         <div key={step} className="flex-1 page-enter">{body}</div>
-        {touched && errors[step] && <p role="alert" className="mt-3 text-sm text-destructive">{errors[step]}</p>}
+        {touched && validity[step] === false && errors[step] && <p role="alert" className="mt-3 text-sm text-destructive">{errors[step]}</p>}
         {!hideChrome && !autoAdvance && (
           <Button size="lg" className="mt-8 h-14 w-full rounded-2xl text-base" onClick={step === "commit" ? finish : tryNext}>
             {step === "commit" ? "Sim, eu me comprometo" : step === "plan" ? "Começar meu treino" : "Continuar"}

@@ -25,6 +25,7 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Link de convite `/convite?nome=…&email=…` mostra boas-vindas e leva ao cadastro | unit: `invite.test.ts` · e2e: `admin.mjs` |
 | Botão "Fazer meu cadastro" mostra "Carregando…" enquanto o app inicia (nunca fica apagado sem explicação) | `convite.tsx` (`ready`) · e2e: `admin.mjs` |
 | Experiência tem a opção **Avançado** | unit: `anamnesis.test.ts` · e2e: `admin.mjs` (tela de experiência) |
+| Horário (lista de 30 em 30 min) e nascimento (dia, mês e ano em listas), **sem o relógio nem o calendário do celular** | e2e: `admin.mjs` › "convite numa instalação nova…" |
 | Respostas do cadastro ficam no histórico do aluno e compõem o perfil (Perfil do aluno + "Ver perfil" no painel) | unit: `anamnesis.test.ts` · e2e: `admin.mjs` |
 | Link online serve a versão otimizada (build de produção), para carregar rápido no celular | `bun run online` |
 
