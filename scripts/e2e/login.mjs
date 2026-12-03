@@ -328,6 +328,7 @@ await step("personal gera link de nova senha; aluna troca e entra em outro celul
   await phone.waitForURL(/\/hoje$/);
   await phone.getByRole("navigation", { name: "Navegação principal" }).waitFor();
   await phone.waitForLoadState("networkidle");
+  await phone.waitForTimeout(1500); // deixa a tela terminar de baixar, como uma pessoa faria
   await go(phone, "/atividades");
   await phone.getByText(/Treino de Ana/).first().waitFor(); // histórico veio junto
   await phone.getByRole("navigation", { name: "Navegação principal" }).waitFor(); // questionário já respondido não volta
@@ -336,6 +337,7 @@ await step("personal gera link de nova senha; aluna troca e entra em outro celul
   await phone.waitForURL(/\/entrar$/);
   await phone.getByLabel("Senha").waitFor();
   await phone.waitForLoadState("networkidle");
+  await phone.waitForTimeout(1500);
   await phone.goto("about:blank"); await go(phone, resetLink);
   await phone.getByLabel("Nova senha", { exact: true }).fill("outra-senha-1");
   await phone.getByLabel("Repita a nova senha").fill("outra-senha-1");
