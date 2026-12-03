@@ -334,6 +334,8 @@ await step("personal gera link de nova senha; aluna troca e entra em outro celul
   await go(phone, "/perfil");
   await phone.getByRole("button", { name: "Sair da conta" }).click();
   await phone.waitForURL(/\/entrar$/);
+  await phone.getByLabel("Senha").waitFor();
+  await phone.waitForLoadState("networkidle");
   await phone.goto("about:blank"); await go(phone, resetLink);
   await phone.getByLabel("Nova senha", { exact: true }).fill("outra-senha-1");
   await phone.getByLabel("Repita a nova senha").fill("outra-senha-1");
