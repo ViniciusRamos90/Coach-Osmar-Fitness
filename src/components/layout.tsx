@@ -164,7 +164,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const locked = hydrated && !account && !pathname.startsWith("/admin") && loginRequired() && !deviceAccount();
   const studentOnline = hydrated && !account && !locked && deviceAccount() === "aluno";
   useEffect(() => { if (locked) void router.navigate({ to: "/entrar", replace: true }); }, [locked, router]);
-  useEffect(() => { if (studentOnline && loginRequired()) void loadMe().catch(() => {}); }, [studentOnline]); // atualiza a marca do personal
+  useEffect(() => { if (studentOnline && loginRequired()) void loadMe().catch(() => {}); }, [studentOnline]); // marca do personal + sincronização
   if (locked) return <LoadingState />;
   // Painel do personal tem layout próprio e não passa pelo questionário do aluno.
   if (pathname.startsWith("/admin") || account) return <>{children}</>;

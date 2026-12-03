@@ -89,7 +89,7 @@ const person = async (make = mobileContext) => {
   });
   await ctx.route(/supabase\.co/, backend);
   const p = await ctx.newPage();
-  p.on("pageerror", (e) => errors.push(String(e)));
+  p.on("pageerror", (e) => { if (!/due to access control checks/.test(String(e))) errors.push(String(e)); }); // aviso do WebKit ao trocar de página no meio de um pedido
   return p;
 };
 let current;
@@ -197,7 +197,7 @@ await step("personal põe nome da marca e logo; logo aparece no painel", coach, 
 });
 await step("personal cadastra aluno só com o nome e copia o link", coach, async (p) => {
   await go(p, "/admin");
-  await p.getByRole("button", { name: "Novo aluno" }).click();
+  await p.getByRole("button", { name: "Novo aluno" }).first().click();
   expectTrue((await p.getByLabel("E-mail").count()) === 0, "pediu e-mail do aluno");
   await p.getByLabel("Nome").fill("Ana Lima");
   await p.getByRole("button", { name: "Salvar" }).click();
@@ -236,6 +236,68 @@ await step("aluna não vê o painel; link dela não vale de novo", ana, async (p
   await stranger.goto("about:blank"); await go(stranger, anaLink);
   await stranger.getByRole("heading", { name: "Convite não vale mais" }).waitFor();
 });
+const until = async (fn, what) => { for (let i = 0; i < 60; i++) { if (await fn()) return; await new Promise((r) => setTimeout(r, 250)); } throw new Error("não aconteceu: " + what); };
+await step("personal monta o treino e ele chega ao celular da aluna", coach, async (p) => {
+  await go(p, "/admin");
+  await p.getByRole("listitem", { name: "Ana Lima" }).getByRole("button", { name: "Montar treino" }).click();
+  await p.waitForURL(/treinos\/.+/);
+  await p.getByRole("button", { name: "Adicionar exercício" }).first().click();
+  await p.getByRole("dialog").getByLabel("Buscar exercício na biblioteca").fill("supino reto");
+  await p.getByRole("dialog").locator("li button").first().click();
+  await p.keyboard.press("Escape");
+  await until(async () => (await admin("select 1 from exercicios_plano")).length === 1, "treino no banco");
+  await go(ana, "/hoje");
+  await ana.getByText(/Treino de Ana/).first().waitFor();
+  await go(ana, "/exercicios");
+  await ana.getByRole("button", { name: /^Todos ?1 exercício$/ }).waitFor();
+});
+await step("aluna treina sem servidor; quando volta, tudo vai para o banco", ana, async (p) => {
+  await go(p, "/hoje");
+  down = true;
+  await p.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await p.waitForURL(/\/treino$/);
+  await p.getByLabel(/Carga série 1/).first().fill("42,5");
+  await p.getByLabel("Concluir série 1").first().click();
+  await p.getByRole("button", { name: "Pular descanso" }).click();
+  await p.getByRole("button", { name: "Concluir treino" }).click();
+  await p.getByRole("button", { name: "Concluir", exact: true }).click();
+  await p.waitForURL(/\/hoje$/);
+  expectTrue(!(await admin("select 1 from series_feitas")).length, "foi para o banco com servidor fora");
+  down = false;
+  await p.evaluate(() => window.dispatchEvent(new Event("online")));
+  await until(async () => (await admin("select 1 from series_feitas where carga = 42.5")).length === 1 && (await admin("select 1 from treinos_feitos where situacao = 'completed'")).length === 1, "treino feito no banco");
+  await go(p, "/corpo");
+  await p.getByRole("button", { name: "Registrar peso ou medidas" }).click();
+  await p.getByLabel("Peso (kg)").fill("69,5");
+  await p.getByRole("button", { name: "Salvar medidas" }).click();
+  await until(async () => (await admin("select 1 from medidas where peso_kg = 69.5")).length === 1, "peso no banco");
+  await go(p, "/perfil");
+  await p.getByText("Dados salvos na sua conta.").waitFor();
+  expectTrue((await p.getByRole("button", { name: "Restaurar dados iniciais" }).count()) === 0, "dados de demonstração com conta");
+});
+await step("personal edita o treino e a mudança chega; em outro computador ele vê tudo", coach, async (p) => {
+  await go(p, "/admin/treinos");
+  await p.getByRole("link", { name: /Treino de Ana/ }).first().click();
+  await p.getByLabel("Nome do treino", { exact: true }).fill("Treino novo da Ana");
+  await until(async () => (await admin("select 1 from planos where nome = 'Treino novo da Ana'")).length === 1, "nome no banco");
+  await go(ana, "/hoje");
+  await ana.getByText(/Treino novo da Ana/).first().waitFor();
+  const pc = (current = await person(desktopContext));
+  await go(pc, "/admin");
+  await signIn(pc, "carla@exemplo.com", "senha-da-carla");
+  await pc.getByRole("listitem", { name: "Ana Lima" }).getByText("Treino novo da Ana").waitFor();
+  expectTrue((await pc.getByText("Aluno deste aparelho").count()) === 0, "aluno do aparelho no painel com conta");
+  // sair limpa o computador; outra conta não vê nada
+  await pc.getByRole("button", { name: "Sair" }).filter({ visible: true }).click();
+  await pc.getByLabel("Senha").waitFor();
+  const left = await pc.evaluate(() => new Promise((res) => { const r = indexedDB.open("treino-local"); r.onsuccess = () => { const q = r.result.transaction("students").objectStore("students").getAll(); q.onsuccess = () => res(q.result.filter((s) => s.id !== "local").length); }; }));
+  expectTrue(left === 0, "dados ficaram no computador");
+  await signIn(pc, "dono@exemplo.com", "senha-do-dono");
+  await inPanel(pc);
+  await pc.waitForTimeout(800);
+  expectTrue((await pc.getByText("Ana Lima").count()) === 0, "outra conta viu a aluna");
+  expectTrue((await admin("select 1 from alunos")).length === 1, "sair apagou no servidor");
+});
 await step("servidor fora do ar: aluna abre o app; personal vê aviso", ana, async (p) => {
   down = true;
   await go(p, "/hoje");
@@ -264,6 +326,10 @@ await step("personal gera link de nova senha; aluna troca e entra em outro celul
   await alertText(phone, "incorretos");
   await signIn(phone, "ana@exemplo.com", "senha-nova-ana");
   await phone.waitForURL(/\/hoje$/);
+  await phone.getByRole("navigation", { name: "Navegação principal" }).waitFor();
+  await phone.waitForLoadState("networkidle");
+  await go(phone, "/atividades");
+  await phone.getByText(/Treino de Ana/).first().waitFor(); // histórico veio junto
   await phone.getByRole("navigation", { name: "Navegação principal" }).waitFor(); // questionário já respondido não volta
   await go(phone, "/perfil");
   await phone.getByRole("button", { name: "Sair da conta" }).click();

@@ -24,6 +24,25 @@ function read(): AppData {
 
 function write(fn: (d: AppData) => AppData) {
   localStorage.setItem(KEY, JSON.stringify(fn(read())));
+  window.dispatchEvent(new Event("coach-osmar:dados")); // avisa a sincronização
+}
+
+/** Leitura para a sincronização; dados corrompidos contam como vazios. */
+export function readLocal(): AppData {
+  try { return read(); } catch { return emptyData(); }
+}
+
+type Merge<T> = { put: T[]; del: string[] };
+/** Aplica o que veio do servidor e avisa as telas. */
+export function replaceLocal(w: Merge<Workout>, m: Merge<BodyMeasurement>) {
+  if (!w.put.length && !w.del.length && !m.put.length && !m.del.length) return;
+  const merge = <T extends { id: string }>(list: T[], x: Merge<T>) => {
+    const gone = new Set([...x.del, ...x.put.map((i) => i.id)]);
+    return [...x.put, ...list.filter((i) => !gone.has(i.id))];
+  };
+  const d = read();
+  localStorage.setItem(KEY, JSON.stringify({ ...d, workouts: merge(d.workouts, w), measurements: merge(d.measurements, m) }));
+  window.dispatchEvent(new Event("coach-osmar:dados-novos"));
 }
 
 export async function loadAll(): Promise<AppData> {

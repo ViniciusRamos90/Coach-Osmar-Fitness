@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isEmail } from "@/lib/local/models";
 import { setBrand, type Brand } from "@/lib/brand";
+import { flushAll, startSync, wipeLocal } from "@/lib/sync";
 
 // Contas (dono, personal e aluno). Quem protege os dados são as regras de acesso do banco; as telas só organizam.
 // Os tipos gerados do Supabase ainda são do banco antigo, por isso o acesso solto aqui (e só aqui).
@@ -57,13 +58,21 @@ export function checkNewPassword(password: string, again: string): string | null
   return password === again ? null : "As senhas não são iguais.";
 }
 
+/** Antes de trocar de conta: garante que nada da conta anterior fique sem enviar. */
+async function leaveCurrent() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session && !(await flushAll())) throw new AccountError("Há dados da outra conta ainda não enviados neste aparelho. Conecte à internet e tente de novo.");
+}
+
 export async function signIn(email: string, password: string) {
+  await leaveCurrent();
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   if (error) fail(error.message);
 }
 
 /** Cria a conta; se o e-mail já tem conta, entra com a senha digitada (ex.: cadastro interrompido no meio). */
 export async function signUpOrIn(email: string, password: string) {
+  await leaveCurrent();
   const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
   if (data?.session) return;
   if (error && !/already registered|already exists/i.test(error.message)) fail(error.message);
@@ -73,11 +82,16 @@ export async function signUpOrIn(email: string, password: string) {
   fail(again.error.message);
 }
 
-export async function signOut() {
+/** Sai da conta e apaga os dados dela deste aparelho. Sem tudo enviado, pergunta antes; false = a pessoa desistiu. */
+export async function signOut(): Promise<boolean> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session && !(await flushAll()) && !window.confirm("Há dados que ainda não foram enviados. Se sair agora, eles serão perdidos. Sair mesmo assim?")) return false;
+  if (session) await wipeLocal();
   try { await supabase.auth.signOut({ scope: "local" }); } finally {
     try { localStorage.removeItem(ACCOUNT_KEY); } catch { /* sem armazenamento */ }
     setBrand(null);
   }
+  return true;
 }
 
 export interface Me { id: string; personal: { nome: string; marca: string | null; logo: string | null } | null; blocked: boolean; dono: boolean; aluno: { id: string; nome: string; email: string | null; questionario: unknown } | null }
@@ -100,7 +114,8 @@ export async function loadMe(): Promise<Me | null> {
   const kind: Kind | null = me.personal ? "personal" : me.aluno ? "aluno" : null;
   try { if (kind) localStorage.setItem(ACCOUNT_KEY, kind); else localStorage.removeItem(ACCOUNT_KEY); } catch { /* sem armazenamento */ }
   if (me.personal) setBrand({ marca: me.personal.marca || me.personal.nome, logo: me.personal.logo });
-  else if (me.aluno) setBrand((await rpc<Brand[]>("minha_marca"))[0] ?? null);
+  if (kind) void startSync(id, kind).catch(() => {});
+  if (!me.personal && me.aluno) setBrand((await rpc<Brand[]>("minha_marca"))[0] ?? null);
   return me;
 }
 
@@ -116,7 +131,7 @@ export async function ensureStudent(s: { id: string; name: string }): Promise<bo
   if (error) fail(error.message);
   if (data) return !!(data as { user_id: string | null }).user_id;
   const ins = await db.from("alunos").insert({ id: s.id, nome: s.name });
-  if (ins.error) fail(ins.error.message);
+  if (ins.error && ins.error.code !== "23505") fail(ins.error.message); // já enviado pela sincronização
   return false;
 }
 

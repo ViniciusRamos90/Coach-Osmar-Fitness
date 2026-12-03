@@ -93,3 +93,4 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Com login ligado, o app do aluno abre sem internet depois da primeira entrada | e2e: `login.mjs` › "servidor fora do ar…" |
 | Nenhum nome/e-mail pessoal do usuário no endereço nem no pacote publicado | conferido antes de cada publicação |
 | Vários personals: cada um vê **só os alunos dele**; o dono convida e bloqueia personals e **não vê alunos**; o aluno vê só o que é dele e só o treino ativo; sem convite não vê nada; convites de uso único, com validade | `scripts/banco/regras.mjs` (roda no `validar`) |
+| Com conta, os dados vão para o banco e chegam a outros aparelhos; sem internet ficam no aparelho e vão depois; sair da conta limpa o aparelho | unit: `sync-map.test.ts` · e2e: `login.mjs` · `scripts/banco/regras.mjs` |

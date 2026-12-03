@@ -87,10 +87,11 @@ async function ensureDeviceStudent(db: LocalDB) {
 }
 
 /** Executa uma escrita; em falha mostra erro claro e não indica "salvo". */
+const savedNote = () => { try { return localStorage.getItem("coach-osmar:dados-de") ? undefined : "Salvo neste dispositivo."; } catch { return undefined; } };
 export async function safeWrite(fn: () => Promise<unknown>, okMsg?: string): Promise<boolean> {
   try {
     await fn();
-    if (okMsg) toast.success(okMsg, { description: "Salvo neste dispositivo." });
+    if (okMsg) toast.success(okMsg, { description: savedNote() });
     return true;
   } catch (e) {
     const full = e instanceof Error && /quota/i.test(e.name + e.message);

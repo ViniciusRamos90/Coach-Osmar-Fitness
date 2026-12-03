@@ -28,7 +28,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") setState({ kind: "out" }); });
     return () => data.subscription.unsubscribe();
   }, [reload]);
-  const leave = () => void signOut().finally(() => setState({ kind: "out" }));
+  const leave = () => void signOut().then((left) => { if (left) setState({ kind: "out" }); });
 
   if (state.kind === "open") return <>{children}</>;
   if (state.kind === "in") return <Ctx.Provider value={{ me: state.me, reload, signOut: leave }}>{children}</Ctx.Provider>;

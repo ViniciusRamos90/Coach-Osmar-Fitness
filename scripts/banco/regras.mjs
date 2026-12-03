@@ -159,6 +159,37 @@ for (const { t, r } of all) {
   chk(`conta sem convite não vê: ${t}`, none(await as(X, `select * from ${t}`)));
   chk(`conta sem convite não apaga: ${t}`, none(await as(X, `delete from ${t} returning 1`)));
 }
+// salvar e ler pelo app
+const q = (o) => "'" + JSON.stringify(o).replace(/'/g, "''") + "'::jsonb";
+const id = (n) => `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const planoDe = (aluno, over = {}) => ({ id: id(1), aluno_id: aluno, nome: "Novo", situacao: "active", ordem: 0, criado_em: "2026-12-01T00:00:00Z", sessoes: [
+  { id: id(2), nome: "A", dias: [0, 3], padroes: { targetSets: 3 }, entre: 90, exercicios: [{ id: id(3), exercicio: "lib-0001", ordem: 0, series: 3, min: 8, max: 12, descanso: 60, obs: "ok" }] },
+  { id: id(4), nome: "B", dias: [], padroes: null, entre: null, exercicios: [] }], ...over });
+chk("personal salva treino e o anterior vira rascunho", !err(await as(C, `select salvar_plano(${q(planoDe(a.id))})`)) && n(await as(C, `select 1 from planos where aluno_id = '${a.id}' and situacao = 'active'`)) === 1);
+let dele = one(await as(A, "select dados_do_aluno() d")).d;
+chk("aluno recebe o treino novo", dele.planos.length === 1 && dele.planos[0].id === id(1) && dele.planos[0].sessoes[0].exercicios[0].exercicio === "lib-0001" && dele.planos[0].sessoes[0].entre === 90);
+const feito = { id: id(10), plano_id: id(1), sessao_id: id(2), nome: "T", situacao: "completed", inicio: "2026-12-02T10:00:00Z", fim: "2026-12-02T11:00:00Z", plano_do_dia: { plan: [] }, series: [{ id: id(11), exercicio: "lib-0001", numero: 1, reps: 10, carga: 20.5, unidade: "kg", situacao: "done", criado_em: "2026-12-02T10:05:00Z" }] };
+chk("aluno salva treino feito (duas vezes não duplica)", !err(await as(A, `select salvar_treino(${q(feito)})`)) && !err(await as(A, `select salvar_treino(${q(feito)})`)));
+chk("salvar de novo mantém os códigos A/B", !err(await as(C, `select salvar_plano(${q(planoDe(a.id, { nome: "Editado" }))})`)) && n(await as(A, `select 1 from treinos_feitos where sessao_id = '${id(2)}'`)) === 1);
+chk("aluno salva atividade e medida", !err(await as(A, `select salvar_atividade(${q({ id: id(20), nome: "Corrida", data: "2026-12-01", duracao: 30, grupos: ["cardio"], exercicios: [], situacao: "concluido" })})`)) && !err(await as(A, `select salvar_medida(${q({ id: id(21), data: "2026-12-01", peso: 70.2 })})`)));
+dele = one(await as(A, "select dados_do_aluno() d")).d;
+chk("aluno lê tudo o que salvou", dele.treinos.find((t) => t.id === id(10))?.series[0].carga === 20.5 && dele.atividades.some((t) => t.id === id(20)) && dele.medidas.some((t) => t.id === id(21)));
+chk("dados do aluno não trazem anotações do personal", !JSON.stringify(dele).includes("segredo"));
+for (const [nome, sql] of [["treino do personal", `select salvar_plano(${q(planoDe(b.id))})`], ["treino feito", `select salvar_treino(${q(feito)})`], ["medida", `select salvar_medida(${q({ id: id(21), data: "2026-12-01", peso: 1 })})`], ["atividade", `select salvar_atividade(${q({ id: id(20), nome: "x", data: "2026-12-01", duracao: 1, grupos: [], exercicios: [], situacao: "concluido" })})`]])
+  chk("outra aluna não altera: " + nome, err(await as(B, sql)));
+chk("outro personal não altera o treino", err(await as(D, `select salvar_plano(${q(planoDe(null))})`)));
+chk("outro personal não altera o aluno", err(await as(D, `select salvar_aluno(${q({ id: a.id, nome: "Roubada" })})`)));
+chk("personal não dá treino a aluno de outro", err(await as(D, `select salvar_plano(${q(planoDe(a.id, { id: id(30), sessoes: [] }))})`)) && n(await as(A, "select 1 from planos")) === 1);
+chk("sessão de outro personal não é tomada", err(await as(D, `select salvar_plano(${q(planoDe(null, { id: id(31), situacao: "draft" }))})`)));
+chk("aluno não salva treino do personal", err(await as(A, `select salvar_plano(${q(planoDe(a.id))})`)));
+const doC = one(await as(C, "select dados_do_personal() d")).d, doD = one(await as(D, "select dados_do_personal() d")).d;
+chk("personal lê os seus", doC.alunos.length === 3 && doC.planos.some((x) => x.nome === "Editado") && doC.alunos.find((x) => x.id === a.id).notas === "segredo");
+chk("outro personal lê vazio", doD.alunos.length === 0 && doD.planos.length === 0);
+chk("aluno não lê dados de personal", one(await as(A, "select dados_do_personal() d")).d === null);
+chk("estranho lê vazio", one(await as(X, "select dados_do_aluno() d")).d === null);
+chk("sem conta não chama", denied(await as(null, "select dados_do_aluno()")) && denied(await as(null, `select salvar_aluno('{}')`)));
+chk("favoritar e tirar", !err(await as(A, "select favoritar('lib-0002', true)")) && !err(await as(A, "select favoritar('lib-0002', true)")) && n(await as(A, "select 1 from favoritos")) === 2 && !err(await as(A, "select favoritar('lib-0002', false)")) && n(await as(A, "select 1 from favoritos")) === 1);
+
 // link de nova senha
 const senhaDe = async (u) => (await db.query(`select encrypted_password = extensions.crypt('nova-senha-1', encrypted_password) ok from auth.users where id = '${u}'`)).rows[0].ok;
 chk("outro personal não gera senha do aluno", /Só o personal/.test(await as(D, `select link_senha_aluno('${a.id}')`)));
@@ -186,6 +217,6 @@ chk("personal não toma a conta de outro personal (usar)", /inválido/.test(awai
 chk("dono gera senha de personal", !err(await as(null, `select redefinir_senha('${one(await as(O, `select link_senha_personal('${D}') c`)).c}','nova-senha-1')`)) && (await senhaDe(D)) === true);
 chk("saída de emergência do dono", /^https:\/\/app.x\/nova-senha#[0-9a-f]{64}$/.test((await db.query("select privado.link_de_senha(' O@x.com','https://app.x/') l")).rows[0].l));
 
-chk("excluir aluno apaga o histórico e solta o treino", n(await as(C, `delete from alunos where id = '${a.id}' returning 1`)) === 1 && none(await as(C, "select * from treinos_feitos")) && n(await as(C, "select * from planos where aluno_id is null")) === 2);
+chk("excluir aluno apaga o histórico e solta o treino", n(await as(C, `delete from alunos where id = '${a.id}' returning 1`)) === 1 && none(await as(C, "select * from treinos_feitos")) && n(await as(C, "select * from planos where aluno_id is null")) === 3);
 console.log(`${bad ? "FAIL" : "ok  "} regras do banco: ${ok} ok, ${bad} falha(s)`);
 process.exit(bad ? 1 : 0);

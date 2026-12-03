@@ -52,6 +52,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void reload();
+    const on = () => void reload();
+    window.addEventListener("coach-osmar:dados-novos", on); // chegou coisa do servidor
+    return () => window.removeEventListener("coach-osmar:dados-novos", on);
   }, [reload]);
 
   /** Apply an optimistic change locally, persist it, and reload from storage on failure. */

@@ -11,6 +11,7 @@ import { Button, ConfirmDialog, Field, PageHeader, Panel, SectionTitle } from "@
 import { UserAvatar } from "@/components/layout";
 import { useAnamnesis } from "@/components/onboarding";
 import { deviceAccount, loginRequired, signOut } from "@/lib/account";
+import { SYNC_LABEL, useSyncStatus } from "@/lib/sync";
 import { AnamnesisCard } from "@/components/anamnesis-card";
 
 export const Route = createFileRoute("/perfil")({
@@ -32,6 +33,7 @@ function Perfil() {
   const [goalOpen, setGoalOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const { anamnesis } = useAnamnesis();
+  const sync = useSyncStatus();
 
   const rows: [string, string][] = [
     ["Nome completo", p.name],
@@ -78,14 +80,14 @@ function Perfil() {
           <li>Tema: claro</li>
           <li>Unidades: kg e cm (padrão brasileiro)</li>
           <li>Semana: segunda a domingo</li>
-          <li className="flex gap-2"><Database className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Dados salvos neste aparelho.</li>
+          <li className="flex gap-2"><Database className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span role="status">{SYNC_LABEL[sync]}</span></li>
         </ul>
-        <div className="mt-4 flex flex-wrap gap-2">
+        {!loginRequired() && <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setConfirmReset(true)}><RotateCcw className="size-4" /> Restaurar dados iniciais</Button>
-        </div>
+        </div>}
       </Panel>
 
-      {loginRequired() && <Button variant="outline" size="lg" className="min-h-12 w-full" onClick={() => void signOut().finally(() => window.location.assign("/entrar"))}><LogOut className="size-4" /> Sair da conta</Button>}
+      {loginRequired() && <Button variant="outline" size="lg" className="min-h-12 w-full" onClick={() => void signOut().then((left) => { if (left) window.location.assign("/entrar"); })}><LogOut className="size-4" /> Sair da conta</Button>}
 
       {deviceAccount() !== "aluno" && <Link to="/admin" className="hero flex min-h-14 items-center gap-3 rounded-2xl p-4 shadow-float transition-transform active:scale-[0.99]">
         <ClipboardList className="size-5" aria-hidden="true" />

@@ -30,7 +30,8 @@ const ownerOf = (r: Routine) => (r.status === "active" ? r.studentId ?? LOCAL_ST
 
 function AdminStudents() {
   const admin = useAdmin();
-  const students = useStudents();
+  const everyone = useStudents();
+  const students = admin ? everyone?.filter((s) => s.id !== LOCAL_STUDENT_ID) : everyone; // com conta, o "aluno deste aparelho" não existe
   const routines = useRoutines();
   const navigate = useNavigate();
   const [editing, setEditing] = useState<Student | "new" | null>(null);

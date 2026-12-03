@@ -11,6 +11,7 @@ import { filterExercises } from "@/components/exercise-catalog";
 import { routineRepo, useExercises, useRoutines, useStudents } from "@/lib/local/db";
 import { addSession, applyDefaultsToAll, makeFromDefaults, moveItem, sessionDefaults, toggleWeekday, validateRoutineExercise } from "@/lib/local/routines";
 import { estimateMinutes } from "@/lib/local/session";
+import { useAdmin } from "@/components/admin-gate";
 import { LOCAL_STUDENT_ID, MUSCLES, MUSCLE_LABEL, REST_OPTIONS, WEEKDAY_SHORT, type Exercise, type Muscle, type Routine, type RoutineExercise, type RoutineSession } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,9 @@ const letter = (i: number) => String.fromCharCode(65 + i);
 function PlanEditor() {
   const { id } = Route.useParams();
   const routines = useRoutines();
-  const students = useStudents();
+  const everyone = useStudents();
+  const online = !!useAdmin();
+  const students = online ? everyone?.filter((s) => s.id !== LOCAL_STUDENT_ID) : everyone;
   const exercises = useExercises();
   const routine = routines?.find((r) => r.id === id);
   const [draft, setDraft] = useState<Draft | null>(null);
