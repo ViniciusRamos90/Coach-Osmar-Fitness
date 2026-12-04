@@ -11,8 +11,9 @@ mkdirSync(OUT, { recursive: true });
 const results = [];
 const run = (name, cmd, args, env = {}) => {
   process.stdout.write(`\n▶ ${name}\n`);
-  const r = spawnSync(cmd, args, { stdio: "pipe", encoding: "utf8", env: { ...process.env, MSYS_NO_PATHCONV: "1", ...env }, shell: false });
-  const out = (r.stdout ?? "") + (r.stderr ?? "");
+  // limite por etapa: um navegador de teste travado não segura a validação por horas (conta como falha)
+  const r = spawnSync(cmd, args, { stdio: "pipe", encoding: "utf8", env: { ...process.env, MSYS_NO_PATHCONV: "1", ...env }, shell: false, timeout: 20 * 60_000, killSignal: "SIGKILL" });
+  const out = (r.stdout ?? "") + (r.stderr ?? "") + (r.error?.code === "ETIMEDOUT" ? "\nFAIL etapa passou de 20 min (travou)\n" : "");
   const failed = r.status !== 0 || /^FAIL /m.test(out) || /console errors:/.test(out) || /[1-9]\d* route\(s\) with problems/.test(out);
   process.stdout.write(out.split("\n").filter((l) => /^(ok|FAIL)|Tests |error|problems|console errors|✗|×/.test(l)).join("\n") + "\n");
   results.push({ name, ok: !failed });
@@ -42,6 +43,7 @@ try {
   run("Corpo (peso, meta, IMC)", process.execPath, ["scripts/e2e/corpo.mjs", base, OUT]);
   run("Painel do personal + convite", process.execPath, ["scripts/e2e/admin.mjs", base, OUT]);
   run("Login do personal", process.execPath, ["scripts/e2e/login.mjs", base, OUT]);
+  run("App instalável + avisos dos links de convite", process.execPath, ["scripts/e2e/instalar.mjs", base, OUT]);
   run("Cenários avançados (offline, recarregar, toque duplo, histórico, relógio, teclado, acessibilidade…)", process.execPath, ["scripts/e2e/cenarios.mjs", base, OUT]);
   if (process.argv.includes("--matriz")) {
     for (const engine of ["webkit", "firefox"]) {
@@ -51,6 +53,7 @@ try {
       run(`[${engine}] Corpo`, process.execPath, ["scripts/e2e/corpo.mjs", base, OUT], env);
       run(`[${engine}] Painel + convite`, process.execPath, ["scripts/e2e/admin.mjs", base, OUT], env);
       run(`[${engine}] Login do personal`, process.execPath, ["scripts/e2e/login.mjs", base, OUT], env);
+      run(`[${engine}] App instalável + convites`, process.execPath, ["scripts/e2e/instalar.mjs", base, OUT], env);
       run(`[${engine}] Cenários avançados`, process.execPath, ["scripts/e2e/cenarios.mjs", base, OUT], env);
     }
     for (const [engine, device] of [["webkit", "iPhone SE"], ["webkit", "iPhone 15"], ["chrome", "Pixel 7"], ["webkit", "iPad Mini"], ["firefox", "desktop"]]) {

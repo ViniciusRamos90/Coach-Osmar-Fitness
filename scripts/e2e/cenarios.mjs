@@ -35,7 +35,8 @@ async function scenario(name, fn, { anamnese = true, offlineOk = false } = {}) {
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e).split("\n")[0]));
-  p.on("response", (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${new URL(r.url()).pathname}`); });
+  // sem internet, o service worker responde 504 para imagem que nunca foi vista (sem ele, o navegador também não teria)
+  p.on("response", (r) => { if (r.status() >= 400 && !(offlineOk && r.status() === 504)) errors.push(`HTTP ${r.status()} ${new URL(r.url()).pathname}`); });
   p.on("console", (m) => { if (m.type() === "error" && !(offlineOk && /Failed to (load|fetch)|ERR_INTERNET_DISCONNECTED|NetworkError|net::/i.test(m.text()))) errors.push(m.text().slice(0, 160)); });
   const t0 = Date.now();
   try {

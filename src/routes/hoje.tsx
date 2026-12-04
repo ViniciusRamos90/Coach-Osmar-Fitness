@@ -4,6 +4,7 @@ import { CalendarDays, ChevronRight, CircleCheck, Clock, Coffee, Dumbbell, Layer
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, EmptyState, LoadingState, Panel, SectionTitle } from "@/components/common";
 import { WeekCalendar } from "@/components/week-calendar";
+import { InstallBanner } from "@/components/install-app";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { sessionRepo, useActiveSession, useExercises, useRoutines, useSessions } from "@/lib/local/db";
 import { doneThisWeek, estimateMinutes, repRange, startSession, todayPlan, weekSummary } from "@/lib/local/session";
@@ -55,6 +56,8 @@ function MeuPlano() {
         <h1 className="text-4xl font-bold tracking-tight">Meu Treino</h1>
         {plan && <p className="break-words text-sm text-muted-foreground">{plan.name} · {plural(plan.sessions.filter((s) => s.exercises.length).length, "treino", "treinos")} · montado pelo seu personal</p>}
       </div>
+
+      <InstallBanner />
 
       <WeekCalendar sessions={sessions} routines={routines} />
 

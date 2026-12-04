@@ -98,3 +98,12 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Nenhum nome/e-mail pessoal do usuário no endereço nem no pacote publicado | conferido antes de cada publicação |
 | Vários personals: cada um vê **só os alunos dele**; o dono convida e bloqueia personals e **não vê alunos**; o aluno vê só o que é dele e só o treino ativo; sem convite não vê nada; convites de uso único, com validade | `scripts/banco/regras.mjs` (roda no `validar`) |
 | Com conta, os dados vão para o banco e chegam a outros aparelhos; sem internet ficam no aparelho e vão depois; sair da conta limpa o aparelho | unit: `sync-map.test.ts` · e2e: `login.mjs` · `scripts/banco/regras.mjs` |
+
+## App instalável (ícone na tela inicial)
+| Ajuste | Protegido por |
+|---|---|
+| App instalável com o ícone do Coach Osmar (bola sobre o azul da marca), abre em tela cheia; sem loja de aplicativos | e2e: `instalar.mjs` › "manifesto e ícones do app" |
+| Cartão "Instale o app" em Meu Treino (e no painel, no celular): Android abre a instalação; iPhone mostra os 3 passos do Safari; "Agora não" esconde por 14 dias; no perfil o botão fica sempre; some quando já está instalado | unit: `install.test.ts` · e2e: `instalar.mjs` |
+| App instalado do personal abre direto no painel; "App do aluno" continua funcionando | e2e: `instalar.mjs` › "app já instalado…" |
+| Versão publicada abre sem internet depois da primeira visita; com internet vem sempre a versão mais nova (banco nunca passa pelo cache) | e2e: `instalar.mjs` › "versão publicada…" (roda contra o build) |
+| Link de convite cortado mostra "Link incompleto" (não "venceu"); convite já usado mostra "Este convite já foi usado" com botão **Entrar** | e2e: `instalar.mjs` › "links de convite…" |

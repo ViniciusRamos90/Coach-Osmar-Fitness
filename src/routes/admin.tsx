@@ -3,6 +3,7 @@ import { BadgeCheck, ClipboardList, LogOut, ShieldCheck, Smartphone, Users } fro
 import { AdminGate, useAdmin } from "@/components/admin-gate";
 import { SYNC_LABEL, useSyncStatus } from "@/lib/sync";
 import { Logo } from "@/components/common";
+import { InstallBanner } from "@/components/install-app";
 
 // Painel do personal: computador primeiro (menu lateral), também usável no celular (abas no topo).
 export const Route = createFileRoute("/admin")({
@@ -67,6 +68,7 @@ function AdminShell() {
 
       <main className="min-w-0 flex-1 px-4 pb-16 pt-5 md:px-8 md:pt-8">
         {admin && sync !== "off" && sync !== "ok" && sync !== "sending" && <p role="status" className="mx-auto mb-4 max-w-5xl rounded-xl bg-warning/15 p-3 text-sm">{SYNC_LABEL[sync]}</p>}
+        <div className="mx-auto mb-4 max-w-5xl empty:hidden md:hidden"><InstallBanner /></div>
         <Outlet />
       </main>
     </div>

@@ -48,6 +48,9 @@ export async function rpc<T>(fn: string, args: object = {}): Promise<T> {
 }
 
 /** Código secreto do link: vem depois do #, então não vai para o servidor nem fica em registros de acesso. */
+/** O link veio com algo depois do #, mas cortado ou alterado (ex.: quebrou a linha no WhatsApp). */
+export const brokenLink = () => typeof window !== "undefined" && window.location.hash.length > 1 && !codeFromHash();
+
 export const codeFromHash = () => (typeof window === "undefined" ? "" : window.location.hash.replace(/^#/, "").match(/^[0-9a-f]{64}$/)?.[0] ?? "");
 
 export function checkCredentials(email: string, password: string, again?: string): string | null {

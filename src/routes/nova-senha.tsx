@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { LoadingState } from "@/components/common";
 import { AuthCard, NewPasswordForm } from "@/components/account-forms";
-import { codeFromHash, rpc, signOut } from "@/lib/account";
+import { brokenLink, codeFromHash, rpc, signOut } from "@/lib/account";
 
 // Link de nova senha, gerado pelo personal (para o aluno) ou pelo dono (para o personal).
 export const Route = createFileRoute("/nova-senha")({
@@ -23,7 +23,7 @@ function NewPassword() {
         await signOut();
         toast.success("Senha trocada. Entre com ela.");
         void navigate({ to: "/entrar", hash: "", replace: true });
-      }} /> : <p className="text-sm text-muted-foreground">Link inválido. Peça um novo.</p>}
+      }} /> : <p className="text-sm text-muted-foreground">{brokenLink() ? "Parece que o link chegou cortado. Peça para mandarem o link de novo, inteiro, numa mensagem só." : "Link inválido. Peça um novo."}</p>}
     </AuthCard>
   );
 }

@@ -83,7 +83,9 @@ async function backend(route) {
 const b = await launch();
 const errors = [];
 const person = async (make = mobileContext) => {
-  const ctx = await make(b);
+  // banco simulado: o service worker do app fica de fora, senão o WebKit manda pedidos direto ao banco real
+  // (o service worker nunca toca no banco; ele é testado em instalar.mjs)
+  const ctx = await make(b, { serviceWorkers: "block" });
   await ctx.addInitScript(() => {
     if (location.protocol === "about:") return;
     localStorage.setItem("coach-osmar:login-painel", "1");
@@ -150,7 +152,8 @@ await step("senha errada, campos vazios e conta sem convite", stranger, async (p
   await go(p, "/admin");
   await signIn(p, "intruso@exemplo.com", "senha-intruso");
   await p.getByRole("heading", { name: "Acesso não permitido" }).waitFor();
-  for (const path of ["/personal#" + "0".repeat(64), "/personal", "/convite#" + "0".repeat(64)]) { await p.goto("about:blank"); await go(p, path); await p.getByRole("heading", { name: "Convite não vale mais" }).waitFor(); }
+  for (const path of ["/personal#" + "0".repeat(64), "/convite#" + "0".repeat(64)]) { await p.goto("about:blank"); await go(p, path); await p.getByRole("heading", { name: "Este convite já foi usado" }).waitFor(); }
+  await p.goto("about:blank"); await go(p, "/personal"); await p.getByRole("heading", { name: "Link incompleto" }).waitFor();
 });
 await step("dono cria a conta pelo link e vê a área dele", owner, async (p) => {
   await go(p, ownerLink);
@@ -178,7 +181,7 @@ await step("dono gera convite de personal; link usado não vale de novo", owner,
   await p.waitForTimeout(300); await axe(p);
   await p.keyboard.press("Escape");
   await stranger.goto("about:blank"); await go(stranger, ownerLink);
-  await stranger.getByRole("heading", { name: "Convite não vale mais" }).waitFor();
+  await stranger.getByRole("heading", { name: "Este convite já foi usado" }).waitFor();
 });
 await step("personal cria a conta no celular, sem área do dono", coach, async (p) => {
   await go(p, coachLink);
@@ -248,7 +251,7 @@ await step("aluna não vê o painel; link dela não vale de novo", ana, async (p
   await go(p, "/admin");
   await p.getByRole("heading", { name: "Acesso não permitido" }).waitFor();
   await stranger.goto("about:blank"); await go(stranger, anaLink);
-  await stranger.getByRole("heading", { name: "Convite não vale mais" }).waitFor();
+  await stranger.getByRole("heading", { name: "Este convite já foi usado" }).waitFor();
 });
 const until = async (fn, what) => { for (let i = 0; i < 60; i++) { if (await fn()) return; await new Promise((r) => setTimeout(r, 250)); } throw new Error("não aconteceu: " + what); };
 await step("personal monta o treino e ele chega ao celular da aluna", coach, async (p) => {

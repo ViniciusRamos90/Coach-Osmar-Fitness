@@ -13,6 +13,7 @@ import { useAnamnesis } from "@/components/onboarding";
 import { deviceAccount, loginRequired, signOut } from "@/lib/account";
 import { SYNC_LABEL, useSyncStatus } from "@/lib/sync";
 import { AnamnesisCard } from "@/components/anamnesis-card";
+import { InstallButton } from "@/components/install-app";
 
 export const Route = createFileRoute("/perfil")({
   head: () => ({
@@ -86,6 +87,8 @@ function Perfil() {
           <Button variant="outline" onClick={() => setConfirmReset(true)}><RotateCcw className="size-4" /> Restaurar dados iniciais</Button>
         </div>}
       </Panel>
+
+      <InstallButton />
 
       {loginRequired() && <Button variant="outline" size="lg" className="min-h-12 w-full" onClick={() => void signOut().then((left) => { if (left) window.location.assign("/entrar"); })}><LogOut className="size-4" /> Sair da conta</Button>}
 

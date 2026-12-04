@@ -3,8 +3,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, Dumbbell, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingState, Logo } from "@/components/common";
-import { AuthCard, CredentialsForm } from "@/components/account-forms";
-import { codeFromHash, loadMe, rpc, signUpOrIn } from "@/lib/account";
+import { AuthCard, BrokenLink, CredentialsForm, UsedInvite } from "@/components/account-forms";
+import { brokenLink, codeFromHash, loadMe, rpc, signUpOrIn } from "@/lib/account";
 import { useAnamnesis } from "@/components/onboarding";
 import { useStore } from "@/lib/store";
 import { readInvite } from "@/lib/local/invite";
@@ -21,8 +21,9 @@ type Welcome = { nome: string; marca: string; logo: string | null };
 
 function Convite() {
   const [code, setCode] = useState<string | null>(null);
-  useEffect(() => setCode(codeFromHash()), []);
+  useEffect(() => setCode(brokenLink() ? "cortado" : codeFromHash()), []);
   if (code === null) return <LoadingState />;
+  if (code === "cortado") return <BrokenLink who="o seu personal" />;
   return code ? <InviteAccount code={code} /> : <DeviceInvite />;
 }
 
@@ -35,7 +36,7 @@ function InviteAccount({ code }: { code: string }) {
   useEffect(load, [code]); // eslint-disable-line react-hooks/exhaustive-deps
   if (w === "checking") return <LoadingState />;
   if (w === "error") return <AuthCard title="Sem conexão"><p className="mb-4 text-sm text-muted-foreground">Confira sua internet e tente de novo.</p><Button size="lg" className="min-h-12 w-full" onClick={load}>Tentar de novo</Button></AuthCard>;
-  if (!w) return <AuthCard title="Convite não vale mais"><p className="mb-4 text-sm text-muted-foreground">Este link já foi usado ou venceu. Peça um novo ao seu personal.</p><Button size="lg" variant="outline" className="min-h-12 w-full" onClick={() => void navigate({ to: "/entrar", hash: "" })}>Já tenho conta</Button></AuthCard>;
+  if (!w) return <UsedInvite who="o seu personal" onEnter={() => void navigate({ to: "/entrar", hash: "" })} />;
   return (
     <AuthCard title={`Olá, ${w.nome.split(" ")[0]}!`} brand={{ marca: w.marca, logo: w.logo }}>
       <p className="mb-4 text-sm text-muted-foreground">{w.marca} convidou você para o app de treinos. Crie sua conta para começar.</p>

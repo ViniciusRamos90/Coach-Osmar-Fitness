@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 import { studentRepo, useStudentExercises } from "@/lib/local/db";
 import { deviceAccount, loadMe, loginRequired, sendQuestionnaire } from "@/lib/account";
 import { useBrand } from "@/lib/brand";
+import { isStandalone } from "@/lib/install";
 import { FormHost } from "./forms";
 import { LoadingState, Logo } from "./common";
 import { Onboarding, goalLabel, useAnamnesis } from "./onboarding";
@@ -164,8 +165,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const locked = hydrated && !account && !pathname.startsWith("/admin") && loginRequired() && !deviceAccount();
   const studentOnline = hydrated && !account && !locked && deviceAccount() === "aluno";
   useEffect(() => { if (locked) void router.navigate({ to: "/entrar", replace: true }); }, [locked, router]);
+  const [toPanel, setToPanel] = useState(false);
+  useEffect(() => {
+    if (pathname !== "/hoje" || !isStandalone() || deviceAccount() !== "personal") return;
+    try { if (sessionStorage.getItem("coach-osmar:abriu")) return; sessionStorage.setItem("coach-osmar:abriu", "1"); } catch { return; }
+    setToPanel(true);
+    void router.navigate({ to: "/admin", replace: true }).finally(() => setToPanel(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (studentOnline && loginRequired()) void loadMe().catch(() => {}); }, [studentOnline]); // marca do personal + sincronização
-  if (locked) return <LoadingState />;
+  if (locked || (toPanel && pathname === "/hoje")) return <LoadingState />;
   // Painel do personal tem layout próprio e não passa pelo questionário do aluno.
   if (pathname.startsWith("/admin") || account) return <>{children}</>;
   if (!hydrated) return <LoadingState />;

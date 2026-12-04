@@ -82,6 +82,21 @@ export function NewPasswordForm({ onSubmit }: { onSubmit: (password: string) => 
 }
 
 /** Botões "Compartilhar link" e "Copiar link" (o primeiro só onde o aparelho tem essa opção). */
+/** Link cortado no caminho: pede o link inteiro em vez de dizer que venceu. */
+export function BrokenLink({ who }: { who: string }) {
+  return <AuthCard title="Link incompleto"><p className="text-sm text-muted-foreground">Parece que o link chegou cortado. Peça para {who} mandar o link de novo, inteiro, numa mensagem só.</p></AuthCard>;
+}
+
+/** Convite que já foi usado (ou venceu): quem já criou a conta só precisa entrar. */
+export function UsedInvite({ who, onEnter }: { who: string; onEnter: () => void }) {
+  return (
+    <AuthCard title="Este convite já foi usado">
+      <p className="mb-4 text-sm text-muted-foreground">Se foi você que criou a conta com ele, é só entrar. Se ainda não criou, ele venceu: peça um novo link para {who}.</p>
+      <Button size="lg" className="min-h-12 w-full" onClick={onEnter}>Entrar</Button>
+    </AuthCard>
+  );
+}
+
 export function ShareLink({ link, text, onSent }: { link: string; text: string; onSent?: () => void }) {
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const copy = async () => {
