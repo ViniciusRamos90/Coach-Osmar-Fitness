@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
-import { launch, mobileContext, desktopContext } from "./_browser.mjs";
+import { launch, mobileContext, desktopContext, ENGINE } from "./_browser.mjs";
 
 const [base, out = "e2e-out"] = process.argv.slice(2);
 const pg = new PGlite({ extensions: { pgcrypto } });
@@ -102,9 +102,10 @@ const step = async (name, p, fn) => {
 };
 const expectTrue = (c, m) => { if (!c) throw new Error(m); };
 const fits = async (p) => expectTrue(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), "conteúdo saindo da tela");
+// No Firefox de teste, a regra "aria-dialog-name" derruba a página (defeito da ferramenta, não do app); Chrome e Safari a verificam.
 const axe = async (p) => {
   await p.addScriptTag({ content: readFileSync("node_modules/axe-core/axe.min.js", "utf8") });
-  const v = await p.evaluate(async () => (await window.axe.run({ exclude: [["[data-sonner-toaster]"]] })).violations.filter((x) => x.impact === "serious" || x.impact === "critical").map((x) => `${x.id} ${x.nodes[0]?.target}`));
+  const v = await p.evaluate(async (ff) => (await window.axe.run({ exclude: [["[data-sonner-toaster]"]] }, ff ? { rules: { "aria-dialog-name": { enabled: false } } } : {})).violations.filter((x) => x.impact === "serious" || x.impact === "critical").map((x) => `${x.id} ${x.nodes[0]?.target}`), ENGINE === "firefox");
   expectTrue(!v.length, "acessibilidade: " + v.join(", "));
 };
 const go = (p, path) => p.goto(path.startsWith("http") ? path : base + path, { waitUntil: "networkidle" });
@@ -165,6 +166,13 @@ await step("dono cria a conta pelo link e vê a área dele", owner, async (p) =>
 });
 await step("dono gera convite de personal; link usado não vale de novo", owner, async (p) => {
   await p.getByRole("button", { name: "Convidar personal" }).click();
+  await p.getByLabel("Nome da marca (opcional)").fill("Coach Exemplo");
+  await p.getByRole("button", { name: "Usar a logo do app" }).click();
+  await p.getByRole("dialog").getByRole("img", { name: "Coach Exemplo" }).waitFor();
+  await p.waitForTimeout(300); await axe(p);
+  await p.screenshot({ path: `${out}/conta-convite-marca.png` });
+  await p.getByRole("button", { name: "Gerar link" }).click();
+  await p.getByText("A conta já vem com a marca Coach Exemplo.").waitFor();
   coachLink = await copied(p);
   expectTrue(/\/personal#[0-9a-f]{64}$/.test(coachLink), coachLink);
   await p.waitForTimeout(300); await axe(p);
@@ -176,8 +184,12 @@ await step("personal cria a conta no celular, sem área do dono", coach, async (
   await go(p, coachLink);
   await fits(p); await axe(p);
   await p.screenshot({ path: `${out}/conta-personal.png` });
+  await p.getByText("Sua conta já vem com a marca").waitFor();
+  await p.getByRole("img", { name: "Coach Exemplo" }).waitFor();
   await create(p, { name: "Carla Forte", email: "carla@exemplo.com", password: "senha-da-carla" });
   await inPanel(p);
+  await p.locator("header").getByRole("img", { name: "Coach Exemplo" }).waitFor(); // marca pronta, sem configurar nada
+  expectTrue((await admin("select length(logo) n from personais where marca = 'Coach Exemplo'"))[0]?.n > 1000, "logo não veio no convite");
   expectTrue((await p.getByRole("link", { name: "Personals" }).count()) === 0, "personal viu a área do dono");
   await fits(p);
   await go(p, "/admin/personals");

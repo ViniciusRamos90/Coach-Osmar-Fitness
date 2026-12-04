@@ -29,7 +29,7 @@ export function setBrand(b: Brand | null) {
 export const useBrand = () => useSyncExternalStore((l) => { listeners.add(l); return () => void listeners.delete(l); }, read, () => null);
 
 /** Diminui a imagem escolhida para caber no limite do banco, mantendo o fundo transparente. */
-export async function shrinkLogo(file: File): Promise<string> {
+export async function shrinkLogo(file: Blob): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();

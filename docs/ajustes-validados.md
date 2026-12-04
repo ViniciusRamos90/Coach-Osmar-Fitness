@@ -92,6 +92,7 @@ Legenda dos testes: `unit:` = `src/**/*.test.ts` · `e2e:` = `scripts/e2e/*.mjs`
 | Ajuste | Protegido por |
 |---|---|
 | Contas só por link de uso único: dono convida personal, personal convida aluno (só o nome; o aluno digita o próprio e-mail); senha nova também por link; e-mail não é usado; desligado até `VITE_LOGIN_PAINEL=1` | e2e: `login.mjs` · `scripts/banco/regras.mjs` |
+| Convite de personal com a **marca pronta** (nome e logo, ou "Usar a logo do app"); a conta já nasce com ela | e2e: `login.mjs` · `scripts/banco/regras.mjs` |
 | Cada personal põe o próprio nome e logo, e os alunos dele veem essa marca | e2e: `login.mjs` |
 | Com login ligado, o app do aluno abre sem internet depois da primeira entrada | e2e: `login.mjs` › "servidor fora do ar…" |
 | Nenhum nome/e-mail pessoal do usuário no endereço nem no pacote publicado | conferido antes de cada publicação |

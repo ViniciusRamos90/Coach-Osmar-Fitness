@@ -50,6 +50,13 @@ for (const [id, nome] of [[C, "Osmar"], [D, "Outro"]]) {
   chk("personal entra: " + nome, !err(await as(id, `select aceitar_convite_personal('${c}','${nome}')`)));
   chk("convite de personal usado não vale: " + nome, one(await as(null, `select convite_personal_vale('${c}') v`)).v === false);
 }
+const marcado = one(await as(O, "select convidar_personal('Marca Pronta', 'data:image/png;base64,AAAA') c")).c;
+chk("convite mostra a marca", one(await as(null, `select * from ver_convite_personal('${marcado}')`)).marca === "Marca Pronta");
+chk("convite sem código não mostra nada", none(await as(null, "select * from ver_convite_personal('x')")));
+chk("logo do convite só imagem", err(await as(O, "select convidar_personal('X', 'data:text/html;base64,AAAA')")));
+chk("conta nasce com a marca do convite", !err(await as(E, `select aceitar_convite_personal('${marcado}','Nova')`)) && (await db.query(`select marca, logo from personais where user_id = '${E}'`)).rows[0]?.marca === "Marca Pronta");
+chk("convite com marca usado não mostra nada", none(await as(null, `select * from ver_convite_personal('${marcado}')`)));
+await db.exec(`delete from personais where user_id = '${E}'`);
 chk("personal não vira dono", none(await as(C, "select * from donos")));
 chk("personal não convida personal", /Só o dono/.test(await as(C, "select convidar_personal()")));
 const late = await coachCode();

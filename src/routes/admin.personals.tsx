@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { KeyRound, Lock, LockOpen, UserPlus } from "lucide-react";
+import { ImagePlus, KeyRound, Lock, LockOpen, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button, ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
+import { Input } from "@/components/ui/input";
+import { Button, ConfirmDialog, EmptyState, Field, LoadingState, Logo } from "@/components/common";
+import { shrinkLogo } from "@/lib/brand";
 import { errorText, ShareLink } from "@/components/account-forms";
 import { useAdmin } from "@/components/admin-gate";
 import { rpc } from "@/lib/account";
@@ -20,6 +22,7 @@ function Personals() {
   const [rows, setRows] = useState<Row[] | null | "error">(null);
   const [link, setLink] = useState<Link | null>(null);
   const [blocking, setBlocking] = useState<Row | null>(null);
+  const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState(false);
   const dono = !!admin?.me.dono;
   const load = useCallback(() => { rpc<Row[]>("listar_personals").then(setRows, () => setRows("error")); }, []);
@@ -30,9 +33,10 @@ function Personals() {
     setBusy(true);
     try { await fn(); } catch (e) { toast.error(errorText(e)); } finally { setBusy(false); }
   };
-  const invite = () => run(async () => {
-    const code = await rpc<string>("convidar_personal");
-    setLink({ title: "Convidar personal", description: "Funciona uma vez e vence em 7 dias. Quem abrir vira personal, então mande só para a pessoa certa.", link: `${window.location.origin}/personal#${code}` });
+  const invite = (marca: string, logo: string | null) => run(async () => {
+    const code = await rpc<string>("convidar_personal", { marca: marca || null, logo });
+    setInviting(false);
+    setLink({ title: "Convidar personal", description: "Funciona uma vez e vence em 7 dias. Quem abrir vira personal, então mande só para a pessoa certa." + (marca ? ` A conta já vem com a marca ${marca}.` : ""), link: `${window.location.origin}/personal#${code}` });
   });
   const reset = (r: Row) => run(async () => {
     const code = await rpc<string>("link_senha_personal", { quem: r.user_id });
@@ -49,7 +53,7 @@ function Personals() {
     <div className="mx-auto max-w-5xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="text-4xl font-bold tracking-tight">Personals</h1><p className="text-sm text-muted-foreground">Convide, bloqueie ou ajude com a senha. Os alunos de cada um são só dele.</p></div>
-        <Button className="min-h-11" disabled={busy} onClick={() => void invite()}><UserPlus className="size-4" /> Convidar personal</Button>
+        <Button className="min-h-11" disabled={busy} onClick={() => setInviting(true)}><UserPlus className="size-4" /> Convidar personal</Button>
       </div>
       {rows === null ? <LoadingState /> : rows === "error" ? (
         <EmptyState icon={Lock} title="Não foi possível carregar" description="Confira sua internet." action={<Button onClick={load}>Tentar de novo</Button>} />
@@ -86,9 +90,43 @@ function Personals() {
           )}
         </DialogContent>
       </Dialog>
+      <Dialog open={inviting} onOpenChange={setInviting}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="text-left"><DialogTitle>Convidar personal</DialogTitle><DialogDescription>Se quiser, deixe a marca pronta: a conta já nasce com ela. O personal pode mudar depois.</DialogDescription></DialogHeader>
+          {inviting && <InviteForm busy={busy} onSubmit={(m, l) => void invite(m, l)} />}
+        </DialogContent>
+      </Dialog>
       <ConfirmDialog open={!!blocking} onOpenChange={(o) => !o && setBlocking(null)} title="Bloquear personal?"
         description={blocking ? `${blocking.nome} perde o acesso ao painel. Os alunos continuam vendo o treino.` : ""} confirmLabel="Bloquear"
         onConfirm={() => { if (blocking) void block(blocking, true); setBlocking(null); }} />
     </div>
+  );
+}
+
+/** Marca opcional do convite: nome e logo (ou a logo do app). */
+function InviteForm({ busy, onSubmit }: { busy: boolean; onSubmit: (marca: string, logo: string | null) => void }) {
+  const [marca, setMarca] = useState("");
+  const [logo, setLogo] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const use = async (get: () => Promise<Blob>) => {
+    try { setLogo(await shrinkLogo(await get())); setError(""); } catch { setError("Não deu para usar essa imagem. Tente um PNG ou JPG."); }
+  };
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSubmit(marca.trim(), logo); }} noValidate className="space-y-4">
+      <Field id="inv-marca" label="Nome da marca (opcional)"><Input id="inv-marca" className="h-12" maxLength={60} value={marca} onChange={(e) => setMarca(e.target.value)} /></Field>
+      <div className="space-y-2">
+        <p className="text-sm font-medium">Logo (opcional)</p>
+        {logo && <div className="flex min-h-20 items-center justify-center rounded-xl bg-white p-3 ring-1 ring-border"><Logo brand={{ marca: marca || "Logo", logo }} className="h-14" /></div>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => void use(() => fetch("/media/logo-sm.png").then((r) => r.blob()))}>Usar a logo do app</Button>
+          <Button asChild variant="outline" className="min-h-11 cursor-pointer focus-within:ring-2 focus-within:ring-ring">
+            <label><ImagePlus className="size-4" /> Escolher arquivo<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void use(async () => f); e.target.value = ""; }} /></label>
+          </Button>
+          {logo && <Button type="button" variant="ghost" className="min-h-11" onClick={() => setLogo(null)}><Trash2 className="size-4" /> Tirar logo</Button>}
+        </div>
+      </div>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button type="submit" size="lg" className="min-h-12 w-full" disabled={busy}>{busy ? "Gerando…" : "Gerar link"}</Button>
+    </form>
   );
 }
