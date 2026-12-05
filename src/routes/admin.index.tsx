@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button, ConfirmDialog, EmptyState, Field, LoadingState } from "@/components/common";
 import { routineRepo, studentRepo, useRoutines, useStudents } from "@/lib/local/db";
 import { useStore } from "@/lib/store";
-import { createPlan, planDaysLabel } from "@/lib/local/routines";
+import { createPlan, planLabel } from "@/lib/local/routines";
 import { inviteMessage } from "@/lib/local/invite";
 import { errorText, ShareLink } from "@/components/account-forms";
 import { useAdmin } from "@/components/admin-gate";
@@ -111,7 +111,7 @@ function AdminStudents() {
                     <>
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Treino atual</p>
                       <Link to="/admin/treinos/$id" params={{ id: plan.id }} className="font-semibold text-brand hover:underline">{plan.name}</Link>
-                      <p className="text-xs text-muted-foreground">{planDaysLabel(plan)}</p>
+                      <p className="text-xs text-muted-foreground">{planLabel(plan)}</p>
                     </>
                   ) : <p className="text-muted-foreground">Sem treino atribuído</p>}
                 </div>
@@ -265,7 +265,7 @@ function AssignDialog({ student, routines, students, onClose }: { student: Stude
                     className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl bg-surface p-3 text-left hover:bg-elevated disabled:opacity-60">
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5"><ClipboardList className="size-4 shrink-0 text-brand" /><span className="truncate font-semibold">{r.name}</span></span>
-                      <span className="block text-xs text-muted-foreground">{planDaysLabel(r)}</span>
+                      <span className="block text-xs text-muted-foreground">{planLabel(r)}</span>
                       <span className={cn("mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium", owner ? "bg-card text-foreground" : "bg-card text-muted-foreground")}>
                         {mine ? "Já é o treino dele" : owner ? `Hoje com ${nameOf(owner) ?? "outro aluno"} (será transferido)` : "Sem aluno"}
                       </span>

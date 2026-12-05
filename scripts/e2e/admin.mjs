@@ -1,4 +1,4 @@
-// Painel do personal: monta treino A/B com dias e descanso, atribui ao aluno e confere no app do aluno.
+// Painel do personal: monta treino A/B (sem dia fixo) com descanso, atribui ao aluno e confere no app do aluno.
 import { launch, mobileContext, desktopContext } from "./_browser.mjs";
 const [base, out] = process.argv.slice(2);
 const b = await launch();
@@ -16,9 +16,6 @@ const step = async (name, fn) => {
   try { await fn(); console.log("ok   " + name); }
   catch (e) { console.log("FAIL " + name + ": " + e.message.split("\n")[0]); await p.screenshot({ path: `${out}/admin-fail.png` }); await b.close(); process.exit(1); }
 };
-const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
-const today = (new Date().getDay() + 6) % 7;
-const tomorrow = (today + 1) % 7;
 
 await step("alunos: aluno deste aparelho aparece e é renomeado", async () => {
   await p.goto(base + "/admin", { waitUntil: "networkidle" });
@@ -102,7 +99,7 @@ await step("treino A: padrão de séries/repetições/descanso aparece antes de 
   await between.getByRole("radio", { name: "90s" }).click();
   if ((await cfg.getByLabel("Séries padrão do treino A", { exact: true }).inputValue()) !== "2") throw new Error("séries padrão não mudou");
 });
-await step("treino A: supino herda o padrão, descanso 30s entre séries, dia de hoje", async () => {
+await step("treino A: supino herda o padrão, descanso 30s entre séries, sem escolher dia", async () => {
   await p.getByLabel("Buscar exercício na biblioteca").fill("supino reto");
   await p.getByRole("button", { name: "Adicionar Supino Reto (barra)" }).click();
   const n = "Supino Reto (barra)";
@@ -116,14 +113,13 @@ await step("treino A: supino herda o padrão, descanso 30s entre séries, dia de
   if ((await p.getByLabel(`Séries de ${n}`, { exact: true }).inputValue()) !== "2") throw new Error("botões − e + não funcionam");
   await p.getByLabel("Buscar exercício na biblioteca").fill("supino inclinado");
   await p.getByRole("button", { name: "Adicionar Supino Inclinado (barra)" }).click();
-  await p.getByRole("group", { name: "Dias do treino A" }).getByRole("button", { name: new RegExp("^" + DAYS[today]) }).click();
+  if (await p.getByText("Dias da semana").count()) throw new Error("editor ainda pede dias da semana");
 });
-await step("treino B: rosca, descanso 120s, amanhã", async () => {
+await step("treino B: rosca, descanso 120s", async () => {
   await p.getByRole("button", { name: "Treino B" }).click();
   await p.getByLabel("Buscar exercício na biblioteca").fill("rosca direta");
   await p.locator("aside ul li button").first().click();
   await p.getByRole("radiogroup", { name: /^Descanso de / }).getByRole("radio", { name: "120s" }).click();
-  await p.getByRole("group", { name: "Dias do treino B" }).getByRole("button", { name: new RegExp("^" + DAYS[tomorrow]) }).click();
 });
 await step("atribuir ao aluno deste aparelho", async () => {
   await p.getByLabel("Aluno").selectOption("local");
@@ -132,9 +128,9 @@ await step("atribuir ao aluno deste aparelho", async () => {
   await p.waitForTimeout(600);
   await p.screenshot({ path: `${out}/admin-editor.png`, fullPage: true });
 });
-await step("lista de treinos mostra dias e aluno", async () => {
+await step("lista de treinos mostra os treinos e o aluno", async () => {
   await p.getByRole("link", { name: "Voltar aos treinos" }).click();
-  await p.getByText(`A: ${DAYS[today]} · B: ${DAYS[tomorrow]}`).waitFor();
+  await p.getByText("2 treinos: A e B").first().waitFor();
   await p.getByText("Aluno: João Teste").waitFor();
   await p.screenshot({ path: `${out}/admin-treinos.png` });
 });
@@ -147,9 +143,9 @@ await step("celular: editor usável", async () => {
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   if (overflow) throw new Error("conteúdo saindo da tela");
 });
-await step("app do aluno: treino de hoje é o A, 30s entre séries e 90s entre exercícios", async () => {
+await step("app do aluno: próximo treino é o A, 30s entre séries e 90s entre exercícios", async () => {
   await p.goto(base + "/hoje", { waitUntil: "networkidle" });
-  await p.getByText("Treino de hoje").waitFor();
+  await p.getByRole("region", { name: "Próximo treino" }).getByRole("heading", { name: "Treino A" }).waitFor();
   await p.getByText("Plano Teste · 2 treinos").waitFor();
   await p.screenshot({ path: `${out}/admin-aluno-hoje.png`, fullPage: true });
   await p.getByRole("button", { name: "Iniciar", exact: true }).click();

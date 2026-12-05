@@ -4,7 +4,7 @@ import { ClipboardList, Copy, MoreVertical, Pencil, Plus, Trash2 } from "lucide-
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button, ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
 import { routineRepo, useRoutines, useStudents } from "@/lib/local/db";
-import { createPlan, duplicateRoutine, exerciseCount, planDaysLabel } from "@/lib/local/routines";
+import { createPlan, duplicateRoutine, exerciseCount, planLabel } from "@/lib/local/routines";
 import { LOCAL_STUDENT_ID, type Routine } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +36,7 @@ function AdminPlans() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-4xl font-bold tracking-tight">Treinos</h1>
-          <p className="text-sm text-muted-foreground">Monte o treino com os dias da semana e atribua a um aluno.</p>
+          <p className="text-sm text-muted-foreground">Monte os treinos A, B, C… e atribua a um aluno. O aluno escolhe qual fazer em cada dia.</p>
         </div>
         <Button className="min-h-11" onClick={() => void create()}><Plus className="size-4" /> Novo treino</Button>
       </div>
@@ -54,7 +54,7 @@ function AdminPlans() {
                     <span className="block truncate font-semibold hover:text-primary">{r.name}</span>
                     <span className="text-xs text-muted-foreground">{r.sessions.map((_, i) => String.fromCharCode(65 + i)).join(" · ")} · {exerciseCount(r)} exercícios</span>
                   </span>
-                  <span className="truncate text-xs text-muted-foreground md:flex-1 md:text-sm">{planDaysLabel(r)}</span>
+                  <span className="truncate text-xs text-muted-foreground md:flex-1 md:text-sm">{planLabel(r)}</span>
                   <span className={cn("mt-1 w-fit rounded-full px-2.5 py-0.5 text-xs font-medium md:mt-0", who ? "bg-success/12 text-[#14532d]" : "bg-surface text-muted-foreground")}>{who ? `Aluno: ${who}` : "Sem aluno"}</span>
                 </Link>
                 <DropdownMenu>

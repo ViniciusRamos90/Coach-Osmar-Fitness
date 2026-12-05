@@ -79,17 +79,16 @@ describe("meu plano", () => {
   });
 });
 
-describe("dias da semana definidos pelo personal", () => {
-  it("mostra o treino do dia, descanso e próximo treino", async () => {
-    const { todayPlan, weekLetters, studentPlan } = await import("./session");
+describe("treinos sem dia fixo: o aluno escolhe", () => {
+  it("sugere o próximo da sequência depois do último feito, em qualquer dia", async () => {
+    const { nextSession, studentPlan } = await import("./session");
     const r = { ...routine(), status: "active" as const };
-    r.sessions[0]!.weekdays = [0, 3]; // A: seg e qui
-    r.sessions[1]!.weekdays = [2]; // B: qua
-    const monday = new Date(2026, 10, 30, 9); // 30/11/2026 é segunda
-    expect(todayPlan([r], [], monday)).toMatchObject({ kind: "today", index: 0 });
-    const tuesday = new Date(2026, 11, 1, 9);
-    expect(todayPlan([r], [], tuesday)).toMatchObject({ kind: "rest", index: 1, inDays: 1 });
-    expect(weekLetters(r)).toEqual(["A", null, "B", "A", null, null, null]);
+    r.sessions[0]!.weekdays = [0]; // dias antigos (de antes da mudança) são ignorados
+    expect(nextSession([r], [])).toMatchObject({ index: 0 }); // começa pelo A
+    const doneB = { ...startSession(r, 1, "2026-12-01T10:00:00Z"), status: "completed" as const }; // fez o B fora da ordem
+    expect(nextSession([r], [doneB])).toMatchObject({ index: 0 }); // depois do B (último), volta ao A
+    const doneA = { ...startSession(r, 0, "2026-12-02T10:00:00Z"), status: "completed" as const };
+    expect(nextSession([r], [doneB, doneA])).toMatchObject({ index: 1 }); // depois do A, sugere o B
     expect(studentPlan([{ ...r, studentId: "outro" }])).toBeNull(); // treino de outro aluno não aparece aqui
   });
   it("o aluno só vê os exercícios que o personal colocou no treino ativo dele", async () => {
@@ -102,9 +101,5 @@ describe("dias da semana definidos pelo personal", () => {
     expect(ids("bia")).toEqual(["rosca"]);
     expect(ids("sem-treino")).toEqual([]);
     expect(studentExercises(library, [{ ...mine, status: "draft" }], "ana")).toEqual([]); // rascunho não aparece
-  });
-  it("sem dias marcados segue a sequência A, B", async () => {
-    const { todayPlan } = await import("./session");
-    expect(todayPlan([{ ...routine(), status: "active" }], [])).toMatchObject({ kind: "sequence", index: 0 });
   });
 });

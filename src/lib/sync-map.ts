@@ -31,7 +31,7 @@ export const routineIn = (r: Row, forStudent = false): Routine => clean({
   id: r.id, name: r.nome, status: r.situacao, order: r.ordem, createdAt: iso(r.criado_em), updatedAt: iso(r.atualizado_em),
   studentId: forStudent ? LOCAL_STUDENT_ID : r.aluno_id ?? undefined,
   sessions: (r.sessoes as Row[]).map((s) => clean({
-    id: s.id, name: s.nome, weekdays: s.dias, defaults: s.padroes ?? undefined, restBetweenExercises: s.entre ?? undefined,
+    id: s.id, name: s.nome, weekdays: s.dias?.length ? s.dias : undefined, defaults: s.padroes ?? undefined, restBetweenExercises: s.entre ?? undefined,
     exercises: (s.exercicios as Row[]).map((e) => clean({ id: e.id, exerciseId: e.exercicio, order: e.ordem, targetSets: e.series, repMin: e.min, repMax: e.max, restSeconds: e.descanso, note: e.obs ?? undefined })),
   })),
 }) as unknown as Routine;

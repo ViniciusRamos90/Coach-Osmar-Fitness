@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, ChevronRight, CircleCheck, Clock, Coffee, Dumbbell, Layers, Play, Repeat, RotateCcw, Timer, Zap } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleCheck, Clock, Dumbbell, Layers, Play, Repeat, RotateCcw, Timer, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, EmptyState, LoadingState, Panel, SectionTitle } from "@/components/common";
 import { WeekCalendar } from "@/components/week-calendar";
 import { InstallBanner } from "@/components/install-app";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { sessionRepo, useActiveSession, useExercises, useRoutines, useSessions } from "@/lib/local/db";
-import { doneThisWeek, estimateMinutes, repRange, startSession, todayPlan, weekSummary } from "@/lib/local/session";
+import { doneThisWeek, estimateMinutes, repRange, startSession, nextSession, weekSummary } from "@/lib/local/session";
 import { MUSCLE_LABEL, newId, type Routine } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,6 @@ export const Route = createFileRoute("/hoje")({
   component: MeuPlano,
 });
 
-const DAY = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const letter = (i: number) => String.fromCharCode(65 + i);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const todayLabel = () => { const t = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -39,7 +38,7 @@ function MeuPlano() {
   const starting = useRef(false);
   if (!routines || !sessions || active === undefined) return <LoadingState />;
 
-  const next = todayPlan(routines, sessions);
+  const next = nextSession(routines, sessions);
   const plan = next?.routine;
   const week = weekSummary(sessions);
   const doneSet = doneThisWeek(sessions);
@@ -68,18 +67,9 @@ function MeuPlano() {
           <p className="text-sm text-brand-foreground/80">{active.setLogs.filter((l) => l.status === "done").length} séries registradas</p>
           <Button size="lg" className="mt-4 min-h-12 w-full bg-white text-brand hover:bg-white/90" asChild><Link to="/treino"><RotateCcw className="size-4" /> Continuar treino</Link></Button>
         </section>
-      ) : next?.kind === "rest" ? (
-        <section className="rounded-2xl bg-card p-4 shadow-card">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Coffee className="size-4" /> Hoje é dia de descanso</p>
-          <p className="mt-2 text-sm">Próximo treino: <strong>{letter(next.index)} · {next.routine.sessions[next.index]!.name}</strong> {next.inDays === 1 ? "amanhã" : `em ${next.inDays} dias`}.</p>
-          <div className="mt-4 flex gap-2">
-            <Button variant="outline" className="min-h-12 flex-1" onClick={() => setViewing(next)}>Ver treino</Button>
-            <Button className="min-h-12 flex-1 bg-brand shadow-[inset_0_1px_0_rgb(255_255_255/14%),0_8px_18px_-10px_rgb(19_18_88/85%)] hover:bg-brand/90" onClick={() => void begin(startSession(next.routine, next.index))}><Play className="size-4 fill-current" /> Treinar mesmo assim</Button>
-          </div>
-        </section>
       ) : next ? (
-        <section className="hero rounded-3xl p-5 shadow-float">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-foreground/70">Treino de hoje</p>
+        <section className="hero rounded-3xl p-5 shadow-float" aria-label="Próximo treino">
+          <p className="text-xs font-semibold uppercase tracking-wide text-brand-foreground/70">Próximo treino</p>
           <div className="mt-1 flex items-center gap-3">
             <span className="num flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-3xl font-bold text-brand shadow-[0_8px_20px_-8px_rgb(0_0_0/50%)]">{letter(next.index)}</span>
             <div className="min-w-0">
@@ -91,9 +81,10 @@ function MeuPlano() {
             <Button variant="outline" className="min-h-12 flex-1 border-white/40 bg-transparent text-brand-foreground hover:bg-white/10 hover:text-brand-foreground" onClick={() => setViewing(next)}>Ver treino</Button>
             <Button className="min-h-12 flex-1 bg-white text-brand hover:bg-white/90" onClick={() => void begin(startSession(next.routine, next.index))}><Play className="size-4 fill-current" /> Iniciar</Button>
           </div>
+          {plan && plan.sessions.filter((s) => s.exercises.length).length > 1 && <p className="mt-3 text-xs text-brand-foreground/75">Segue a ordem do plano. Quer outro? Escolha abaixo em "Treinos do plano".</p>}
         </section>
       ) : (
-        <EmptyState icon={Dumbbell} title="Seu treino ainda não chegou" description="Quando seu personal montar e atribuir seu treino, ele aparece aqui com os dias da semana." action={<Button variant="outline" asChild><Link to="/admin">Abrir painel do personal</Link></Button>} />
+        <EmptyState icon={Dumbbell} title="Seu treino ainda não chegou" description="Quando seu personal montar e atribuir seu treino, ele aparece aqui." action={<Button variant="outline" asChild><Link to="/admin">Abrir painel do personal</Link></Button>} />
       )}
 
       {plan && (
@@ -109,7 +100,6 @@ function MeuPlano() {
                     <span className="flex gap-3 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1"><Dumbbell className="size-3.5" />{plural(s.exercises.length, "exercício", "exercícios")}</span>
                       <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />~{estimateMinutes(s.exercises)} min</span>
-                      {s.weekdays?.length ? <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" />{s.weekdays.map((d) => DAY[d]).join(", ")}</span> : null}
                     </span>
                   </span>
                   {doneSet.has(s.id) ? <CircleCheck className="size-6 shrink-0 fill-success text-white" aria-label="Feito nesta semana" /> : <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}

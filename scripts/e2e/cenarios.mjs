@@ -182,13 +182,21 @@ await scenario("1 ano de histórico (300 treinos) abre rápido e soma certo", as
   await resumo.getByText("900", { exact: true }).waitFor(); // 300 treinos × 3 séries
 });
 
-// 8) Relógio: domingo com treino marcado + descanso termina sozinho
-await scenario("domingo marcado pelo personal mostra o treino do dia; descanso fecha sozinho", async (p) => {
+// 8) Treinos sem dia fixo (decisão 2026-12-05): sugere o próximo e o aluno escolhe qualquer um; descanso termina sozinho
+await scenario("sem dia fixo: sugere o próximo, aluno inicia outro treino; descanso fecha sozinho", async (p) => {
   await p.clock.install({ time: new Date("2026-12-06T09:00:00") }); // domingo
-  await withPlan(p, [6]);
-  await p.getByText("Treino de hoje").waitFor();
-  await p.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await open(p, "/hoje");
+  const two = plan([1]); // dia antigo gravado (terça): deve ser ignorado
+  two.sessions.push({ id: "sB", name: "Treino B", exercises: [{ id: "e3", exerciseId: "ex-agachamento-livre", order: 0, targetSets: 2, repMin: 10, repMax: 10, restSeconds: 60 }] });
+  await putRows(p, "routines", [two]);
+  await p.reload({ waitUntil: "networkidle" });
+  const card = p.getByRole("region", { name: "Próximo treino" });
+  await card.getByRole("heading", { name: "Treino A" }).waitFor();
+  for (const old of ["Treino de hoje", "dia de descanso", "Treinar mesmo assim"]) expectTrue(!(await p.getByText(old).count()), "ainda aparece: " + old);
+  await p.getByRole("button", { name: /^B Treino B/ }).click(); // escolhe o B na lista
+  await p.getByRole("dialog").getByRole("button", { name: "Iniciar B" }).click();
   await p.waitForURL(/\/treino/);
+  await p.getByText("Treino B").first().waitFor();
   await p.getByLabel("Concluir série 1").first().click();
   await p.getByRole("timer").waitFor();
   await p.clock.runFor(61_000);

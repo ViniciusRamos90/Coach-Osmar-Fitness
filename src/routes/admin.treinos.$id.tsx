@@ -9,10 +9,10 @@ import { NativeSelect } from "@/components/forms";
 import { ExerciseVisual } from "@/components/exercise-visual";
 import { filterExercises } from "@/components/exercise-catalog";
 import { routineRepo, useExercises, useRoutines, useStudents } from "@/lib/local/db";
-import { addSession, applyDefaultsToAll, makeFromDefaults, moveItem, sessionDefaults, toggleWeekday, validateRoutineExercise } from "@/lib/local/routines";
+import { addSession, applyDefaultsToAll, makeFromDefaults, moveItem, sessionDefaults, validateRoutineExercise } from "@/lib/local/routines";
 import { estimateMinutes } from "@/lib/local/session";
 import { useAdmin } from "@/components/admin-gate";
-import { LOCAL_STUDENT_ID, MUSCLES, MUSCLE_LABEL, REST_OPTIONS, WEEKDAY_SHORT, type Exercise, type Muscle, type Routine, type RoutineExercise, type RoutineSession } from "@/lib/local/models";
+import { LOCAL_STUDENT_ID, MUSCLES, MUSCLE_LABEL, REST_OPTIONS, type Exercise, type Muscle, type Routine, type RoutineExercise, type RoutineSession } from "@/lib/local/models";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/treinos/$id")({
@@ -68,7 +68,6 @@ function PlanEditor() {
     if (!sid) void routineRepo.unassign(id);
     else void routineRepo.assign(id, sid, `Treino atribuído a ${students.find((s) => s.id === sid)?.name ?? "aluno"}`);
   };
-  const takenBy = (wd: number) => draft.sessions.findIndex((s, i) => i !== si && s.weekdays?.includes(wd));
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -110,25 +109,6 @@ function PlanEditor() {
               <Input aria-label={`Nome do treino ${letter(si)}`} value={session.name} onChange={(e) => setSession((s) => ({ ...s, name: e.target.value }))} className="h-11 max-w-sm flex-1 font-semibold" />
               <span className="text-sm text-muted-foreground">{session.exercises.length} exercício{session.exercises.length === 1 ? "" : "s"} · ~{estimateMinutes(session.exercises)} min</span>
               {draft.sessions.length > 1 && <Button variant="ghost" className="ml-auto min-h-11 text-destructive hover:text-destructive" onClick={() => setRemovingSession(si)}><Trash2 className="size-4" /> Remover treino {letter(si)}</Button>}
-            </div>
-
-            <div>
-              <p className="mb-2 text-sm font-semibold">Dias da semana</p>
-              <div className="grid grid-cols-7 gap-1.5" role="group" aria-label={`Dias do treino ${letter(si)}`}>
-                {WEEKDAY_SHORT.map((d, wd) => {
-                  const on = session.weekdays?.includes(wd);
-                  const other = takenBy(wd);
-                  return (
-                    <button key={d} type="button" aria-pressed={!!on} onClick={() => setDraft({ ...draft, ...toggleWeekday({ ...routine, ...draft }, si, wd) })}
-                      aria-label={`${d}${other >= 0 && !on ? ` (hoje no treino ${letter(other)})` : ""}`}
-                      className={cn("relative flex min-h-12 flex-col items-center justify-center rounded-xl border text-sm font-semibold", on ? "border-brand bg-brand text-brand-foreground" : "bg-background hover:bg-elevated")}>
-                      {d}
-                      {other >= 0 && !on && <span className="text-[10px] font-medium text-muted-foreground">{letter(other)}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="mt-1.5 text-xs text-muted-foreground">Cada dia tem um treino só. Marcar um dia de outro treino passa o dia para este.</p>
             </div>
 
             <SessionSettings session={session} letter={letter(si)} onChange={(patch) => setSession((s) => ({ ...s, ...patch }))}

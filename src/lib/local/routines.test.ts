@@ -46,17 +46,13 @@ describe("rotinas locais", () => {
 });
 
 describe("painel do personal", () => {
-  it("cria treinos A/B, marca dias sem repetir e descreve o plano", async () => {
-    const { createPlan, addSession, toggleWeekday, planDaysLabel } = await import("./routines");
-    let r = addSession(createPlan("Força", 0));
-    expect(r.sessions.map((s) => s.name)).toEqual(["Treino A", "Treino B"]);
-    expect(planDaysLabel(r)).toBe("2 treinos · sem dias definidos");
-    r = toggleWeekday(r, 0, 0);
-    r = toggleWeekday(r, 0, 3);
-    r = toggleWeekday(r, 1, 3); // quinta passa do A para o B
-    expect(r.sessions[0]!.weekdays).toEqual([0]);
-    expect(planDaysLabel(r)).toBe("A: Seg · B: Qui");
-    r = toggleWeekday(r, 0, 0);
-    expect(r.sessions[0]!.weekdays).toEqual([]);
+  it("cria treinos A/B sem dia fixo e descreve o plano", async () => {
+    const { createPlan, addSession, planLabel } = await import("./routines");
+    const one = createPlan("Força", 0);
+    expect(planLabel(one)).toBe("1 treino: A");
+    const r = addSession(addSession(one));
+    expect(r.sessions.map((s) => s.name)).toEqual(["Treino A", "Treino B", "Treino C"]);
+    expect(planLabel(r)).toBe("3 treinos: A, B e C");
+    expect(r.sessions.every((s) => !s.weekdays?.length)).toBe(true); // personal não escolhe dia
   });
 });

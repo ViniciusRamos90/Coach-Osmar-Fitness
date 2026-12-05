@@ -1,4 +1,4 @@
-import { LOCAL_STUDENT_ID, newId, weekdayIndex, type LoadUnit, type Routine, type SetLog, type WorkoutSession } from "./models";
+import { LOCAL_STUDENT_ID, newId, type LoadUnit, type Routine, type SetLog, type WorkoutSession } from "./models";
 
 // Lógica pura da sessão ativa e da tela Meu Treino (testável, sem IndexedDB).
 export function startSession(routine: Routine, sessionIndex: number, now = new Date().toISOString()): WorkoutSession {
@@ -72,7 +72,7 @@ export function studentExercises<T extends { id: string }>(library: T[], routine
   return library.filter((e) => ids.has(e.id));
 }
 
-/** Próxima sessão na sequência A, B, C…: a seguinte à última concluída do treino do aluno. */
+/** Próximo treino sugerido (sequência A, B, C…): o seguinte ao último concluído. O aluno pode fazer qualquer um, em qualquer dia. */
 export function nextSession(routines: Routine[], sessions: WorkoutSession[]): { routine: Routine; index: number } | null {
   const routine = studentPlan(routines);
   if (!routine) return null;
@@ -114,36 +114,6 @@ export const estimateMinutes = (exs: { targetSets: number; restSeconds: number }
 export function doneThisWeek(sessions: WorkoutSession[], now = new Date()): Set<string> {
   const start = weekStart(now);
   return new Set(sessions.filter((s) => s.status === "completed" && s.routineSessionId && new Date(s.startedAt) >= start).map((s) => s.routineSessionId!));
-}
-
-export type TodayPlan =
-  | { kind: "today"; routine: Routine; index: number } // dia marcado pelo personal
-  | { kind: "sequence"; routine: Routine; index: number } // sem dias marcados: segue A, B, C
-  | { kind: "rest"; routine: Routine; index: number; inDays: number }; // hoje é descanso; index = próximo treino
-
-/** O que o aluno faz hoje, respeitando os dias da semana definidos pelo personal. */
-export function todayPlan(routines: Routine[], sessions: WorkoutSession[], now = new Date()): TodayPlan | null {
-  const routine = studentPlan(routines);
-  if (!routine) return null;
-  const usable = (i: number, wd: number) => routine.sessions[i]!.exercises.length > 0 && (routine.sessions[i]!.weekdays ?? []).includes(wd);
-  if (!routine.sessions.some((s) => s.exercises.length && s.weekdays?.length)) {
-    const n = nextSession([routine], sessions);
-    return n && { kind: "sequence", ...n };
-  }
-  const today = weekdayIndex(now);
-  for (let k = 0; k < 7; k++) {
-    const i = routine.sessions.findIndex((_, idx) => usable(idx, (today + k) % 7));
-    if (i >= 0) return k === 0 ? { kind: "today", routine, index: i } : { kind: "rest", routine, index: i, inDays: k };
-  }
-  return null;
-}
-
-/** Letra do treino marcado para cada dia da semana (0 = segunda), ou null. */
-export function weekLetters(routine: Routine | null): (string | null)[] {
-  return Array.from({ length: 7 }, (_, wd) => {
-    const i = routine?.sessions.findIndex((s) => s.exercises.length && s.weekdays?.includes(wd)) ?? -1;
-    return i >= 0 ? String.fromCharCode(65 + i) : null;
-  });
 }
 
 /** Descanso depois de registrar uma série: ao fechar um exercício (com outro ainda pela frente),
